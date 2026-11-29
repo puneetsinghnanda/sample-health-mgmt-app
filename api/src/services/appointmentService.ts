@@ -3,7 +3,7 @@ import { inTransaction, type Database, type Queryable } from '../db';
 import { formatCode } from '../lib/codes';
 import { conflict, fieldError, notFound, pgError } from '../lib/errors';
 import { isSlot } from '../lib/slots';
-import { dayBounds, MINUTE } from '../lib/time';
+import { DAY_MS, dayBounds, MINUTE } from '../lib/time';
 import { Fields } from '../lib/validate';
 import { AppointmentRepo } from '../repositories/appointmentRepo';
 import { DoctorRepo } from '../repositories/doctorRepo';
@@ -12,6 +12,8 @@ import { APPOINTMENT_STATUSES, type AppointmentDetail, type AppointmentSummary, 
 
 const SLOT_TAKEN = 'This slot is no longer available';
 const PATIENT_BUSY = 'The patient already has an appointment at that time';
+/** HMS-34: the actor of changes the Stale job makes outside any request. */
+const SYSTEM_ACTOR = 'system';
 
 /** PRD §4.3, APT-1..11. */
 export class AppointmentService {
@@ -129,11 +131,27 @@ export class AppointmentService {
     return this.get(id);
   }
 
-  /** APT-8: only Scheduled appointments change. Locks the row for the rest of the transaction. */
+  /**
+   * HMS-34: a Scheduled appointment still Scheduled 24h after its start becomes Stale, with one STALE event
+   * per appointment by the `system` actor. Run hourly by server.ts; returns how many were marked.
+   */
+  async markStale(now: Date = this.clock()): Promise<number> {
+    return inTransaction(this.db, async (tx) => {
+      const repo = new AppointmentRepo(tx);
+      const ids = await repo.markStale(new Date(now.getTime() - DAY_MS), now, SYSTEM_ACTOR);
+      for (const id of ids) await repo.event(id, 'STALE', SYSTEM_ACTOR);
+      return ids.length;
+    });
+  }
+
+  /**
+   * APT-8: only open appointments change: Scheduled, and (HMS-34) Stale ones like Scheduled ones.
+   * Locks the row for the rest of the transaction.
+   */
   private async scheduled(repo: AppointmentRepo, id: number) {
     const current = await repo.get(id, true);
     if (!current) throw notFound(`Appointment ${formatCode('A', id)} not found`);
-    if (current.status !== 'SCHEDULED') {
+    if (current.status !== 'SCHEDULED' && current.status !== 'STALE') {
       throw conflict(`This appointment is ${current.status.replace('_', '-').toLowerCase()} and can no longer be changed`);
     }
     return current;
