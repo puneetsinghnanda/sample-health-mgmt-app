@@ -152,11 +152,35 @@ export class AppointmentRepo {
     return rows[0]!.id;
   }
 
+  /** HMS-34: a moved Stale appointment is Scheduled again at the new time. */
   async move(id: number, startsAt: Date, endsAt: Date, actor: string): Promise<void> {
     await this.db.query(
-      'UPDATE appointment SET starts_at = $2, ends_at = $3, updated_at = now(), updated_by = $4 WHERE id = $1',
+      `UPDATE appointment SET starts_at = $2, ends_at = $3, status = 'SCHEDULED', updated_at = now(), updated_by = $4
+        WHERE id = $1`,
       [id, startsAt, endsAt, actor],
     );
+  }
+
+  /**
+   * HMS-34: in one statement, marks every Scheduled appointment that starts at or before `cutoff` Stale and
+   * records a STALE history event for each. Only Scheduled rows match, so running it twice changes nothing.
+   * Returns the number of appointments marked.
+   */
+  async markStale(cutoff: Date, actor: string): Promise<number> {
+    const { rows } = await this.db.query<{ n: string }>(
+      `WITH stale AS (
+         UPDATE appointment SET status = 'STALE', updated_at = now(), updated_by = $2
+          WHERE status = 'SCHEDULED' AND starts_at <= $1
+          RETURNING id
+       ), logged AS (
+         INSERT INTO appointment_event (appointment_id, event, actor)
+         SELECT id, 'STALE', $2 FROM stale
+         RETURNING 1
+       )
+       SELECT count(*) AS n FROM logged`,
+      [cutoff, actor],
+    );
+    return Number(rows[0]?.n ?? 0);
   }
 
   async close(id: number, status: Exclude<AppointmentStatus, 'SCHEDULED'>, cancellationReason: string | null,

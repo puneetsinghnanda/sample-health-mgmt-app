@@ -3,7 +3,7 @@ import { inTransaction, type Database, type Queryable } from '../db';
 import { formatCode } from '../lib/codes';
 import { conflict, fieldError, notFound, pgError } from '../lib/errors';
 import { isSlot } from '../lib/slots';
-import { dayBounds, MINUTE } from '../lib/time';
+import { DAY_MS, dayBounds, MINUTE } from '../lib/time';
 import { Fields } from '../lib/validate';
 import { AppointmentRepo } from '../repositories/appointmentRepo';
 import { DoctorRepo } from '../repositories/doctorRepo';
@@ -12,6 +12,9 @@ import { APPOINTMENT_STATUSES, type AppointmentDetail, type AppointmentSummary, 
 
 const SLOT_TAKEN = 'This slot is no longer available';
 const PATIENT_BUSY = 'The patient already has an appointment at that time';
+
+/** HMS-34: the actor recorded for changes the system makes on its own, such as the Stale sweep. */
+export const SYSTEM_ACTOR = 'system';
 
 /** PRD §4.3, APT-1..11. */
 export class AppointmentService {
@@ -129,11 +132,23 @@ export class AppointmentService {
     return this.get(id);
   }
 
-  /** APT-8: only Scheduled appointments change. Locks the row for the rest of the transaction. */
+  /**
+   * HMS-34: marks Stale every Scheduled appointment whose start is at or before `now` minus 24h, as the
+   * system actor. Returns how many changed.
+   */
+  async sweepStale(now: Date = this.clock()): Promise<number> {
+    const cutoff = new Date(now.getTime() - DAY_MS);
+    return inTransaction(this.db, (tx) => new AppointmentRepo(tx).markStale(cutoff, SYSTEM_ACTOR));
+  }
+
+  /**
+   * APT-8: only Scheduled appointments change; HMS-34: Stale ones too. Locks the row for the rest of the
+   * transaction.
+   */
   private async scheduled(repo: AppointmentRepo, id: number) {
     const current = await repo.get(id, true);
     if (!current) throw notFound(`Appointment ${formatCode('A', id)} not found`);
-    if (current.status !== 'SCHEDULED') {
+    if (current.status !== 'SCHEDULED' && current.status !== 'STALE') {
       throw conflict(`This appointment is ${current.status.replace('_', '-').toLowerCase()} and can no longer be changed`);
     }
     return current;
