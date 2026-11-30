@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { api } from '../api/client';
+import { Link } from 'react-router-dom';
+import { api, query } from '../api/client';
 import type { RefEntry } from '../api/types';
 import { ErrorBanner } from '../components/ErrorBanner';
 import { StatusBadge } from '../components/StatusBadge';
@@ -25,6 +26,8 @@ function RefList({ kind, title }: { kind: Kind; title: string }) {
   const list = useAsync(() => api.references(kind), `${kind}:${version}`);
   const [name, setName] = useState('');
   const [error, setError] = useState<string>();
+  /** HMS-29: the doctor list filter parameter for this list; no status, so the list shows any status. */
+  const filterKey = kind === 'departments' ? 'departmentId' : 'specializationId';
 
   async function run(work: () => Promise<unknown>) {
     setError(undefined);
@@ -58,7 +61,16 @@ function RefList({ kind, title }: { kind: Kind; title: string }) {
           {(list.data ?? []).map((e) => (
             <tr key={e.id}>
               <td>{e.name}</td>
-              <td>{e.doctorCount}</td>
+              <td>
+                {e.doctorCount > 0 ? (
+                  <Link to={`/doctors${query({ [filterKey]: e.id })}`}
+                    aria-label={`${e.doctorCount} ${e.doctorCount === 1 ? 'doctor' : 'doctors'} in ${e.name}`}>
+                    {e.doctorCount}
+                  </Link>
+                ) : (
+                  e.doctorCount
+                )}
+              </td>
               <td><StatusBadge status={e.status} /></td>
               <td className="row-actions">
                 <button type="button" className="link" onClick={() => rename(e)}>Rename</button>
