@@ -8,7 +8,7 @@ import { SlotPicker } from '../components/SlotPicker';
 import { StatusBadge } from '../components/StatusBadge';
 import { useAsync } from '../hooks/useAsync';
 import { useSettings } from '../hooks/useSettings';
-import { dateTime, todayIn } from '../lib/format';
+import { dateTime, rupees, todayIn } from '../lib/format';
 
 const EVENT_LABEL: Record<string, string> = {
   BOOKED: 'Booked',
@@ -57,6 +57,12 @@ export function AppointmentDetailPage() {
         <dd>{dateTime(a.startsAt, timeZone)} – {dateTime(a.endsAt, timeZone).split(', ').pop()}</dd>
         <dt>Doctor</dt>
         <dd><Link to={`/doctors/${a.doctor.id}`}>{a.doctor.fullName}</Link></dd>
+        <dt>Specialization</dt>
+        <dd>{a.doctor.specialization.name}{a.doctor.specialization.status === 'INACTIVE' && ' (Inactive)'}</dd>
+        <dt>Department</dt>
+        <dd>{a.doctor.department.name}{a.doctor.department.status === 'INACTIVE' && ' (Inactive)'}</dd>
+        <dt>Consultation fee</dt>
+        <dd>{rupees(a.doctor.feePaise)}</dd>
         <dt>Patient</dt>
         <dd><Link to={`/patients/${a.patient.id}`}>{a.patient.fullName}</Link></dd>
         <dt>Reason for visit</dt>

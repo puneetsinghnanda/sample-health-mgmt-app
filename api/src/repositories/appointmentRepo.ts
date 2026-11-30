@@ -1,6 +1,6 @@
 import type { Queryable } from '../db';
 import { formatCode } from '../lib/codes';
-import type { AppointmentDetail, AppointmentEvent, AppointmentStatus, AppointmentSummary } from '../types';
+import type { AppointmentDetail, AppointmentEvent, AppointmentStatus, AppointmentSummary, RecordStatus } from '../types';
 
 interface SummaryRow {
   id: number;
@@ -107,7 +107,34 @@ export class AppointmentRepo {
         at: e.at.toISOString(),
       }),
     );
-    return { ...toSummary(row), reason: row.reason, cancellationReason: row.cancellation_reason, history };
+    // HMS-31: the doctor's current details, read live; only these columns, never phone or email.
+    const d = (
+      await this.db.query<{
+        specialization_id: number; specialization_name: string; specialization_status: RecordStatus;
+        department_id: number; department_name: string; department_status: RecordStatus; fee_paise: number;
+      }>(
+        `SELECT d.specialization_id, s.name AS specialization_name, s.status AS specialization_status,
+                d.department_id, dp.name AS department_name, dp.status AS department_status, d.fee_paise
+           FROM doctor d
+           JOIN specialization s ON s.id = d.specialization_id
+           JOIN department dp ON dp.id = d.department_id
+          WHERE d.id = $1`,
+        [row.doctor_id],
+      )
+    ).rows[0]!;
+    const summary = toSummary(row);
+    return {
+      ...summary,
+      doctor: {
+        ...summary.doctor,
+        specialization: { id: d.specialization_id, name: d.specialization_name, status: d.specialization_status },
+        department: { id: d.department_id, name: d.department_name, status: d.department_status },
+        feePaise: d.fee_paise,
+      },
+      reason: row.reason,
+      cancellationReason: row.cancellation_reason,
+      history,
+    };
   }
 
   /** Appointments of one doctor that overlap [from, to), except cancelled ones. */

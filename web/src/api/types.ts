@@ -112,6 +112,8 @@ export interface PatientDetail extends PatientSummary {
 }
 
 export interface AppointmentDetail extends AppointmentSummary {
+  /** HMS-31: the doctor's current specialization, department and fee; no contact details. */
+  doctor: AppointmentSummary['doctor'] & Pick<DoctorSummary, 'specialization' | 'department' | 'feePaise'>;
   reason: string | null;
   cancellationReason: string | null;
   history: Array<{ event: string; fromStartsAt: string | null; toStartsAt: string | null; note: string | null; actor: string; at: string }>;
