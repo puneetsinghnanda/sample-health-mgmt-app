@@ -126,6 +126,8 @@ export interface AppointmentEvent {
 }
 
 export interface AppointmentDetail extends AppointmentSummary {
+  /** HMS-31: the doctor's current specialization, department and fee; no contact details. */
+  doctor: AppointmentSummary['doctor'] & Pick<DoctorSummary, 'specialization' | 'department' | 'feePaise'>;
   reason: string | null;
   cancellationReason: string | null;
   history: AppointmentEvent[];
