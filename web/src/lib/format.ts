@@ -6,6 +6,12 @@ export function weekdayName(isoWeekday: number): string {
   return WEEKDAYS[isoWeekday - 1] ?? `Day ${isoWeekday}`;
 }
 
+/** HMS-28: ISO weekdays to "Mon, Wed, Sat" in Monday-first order, or "No availability" when there are none. */
+export function worksOnLabel(isoWeekdays: number[]): string {
+  const days = [...new Set(isoWeekdays)].filter((n) => n >= 1 && n <= 7).sort((a, b) => a - b);
+  return days.length ? days.map((n) => (WEEKDAYS[n - 1] ?? '').slice(0, 3)).join(', ') : 'No availability';
+}
+
 /** Paise to "₹500.00" (PRD: fees in INR, stored as integer paise). */
 export function rupees(paise: number): string {
   return `₹${(paise / 100).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;

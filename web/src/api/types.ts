@@ -43,6 +43,8 @@ export interface DoctorSummary {
 
 export interface DoctorListRow extends DoctorSummary {
   today_count: number;
+  /** HMS-28: distinct ISO weekdays (1 = Monday .. 7 = Sunday) with at least one availability block, ascending. */
+  weekdays: number[];
 }
 
 export interface AppointmentSummary {
