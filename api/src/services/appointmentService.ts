@@ -51,10 +51,20 @@ export class AppointmentService {
     return { items, page, page_size: size, total };
   }
 
+  /** HMS-31: the doctor's current specialization, department and fee, never their contact details. */
   async get(id: number): Promise<AppointmentDetail> {
     const detail = await new AppointmentRepo(this.db).detail(id);
     if (!detail) throw notFound(`Appointment ${formatCode('A', id)} not found`);
-    return detail;
+    const doctor = (await new DoctorRepo(this.db).get(detail.doctor.id))!;
+    return {
+      ...detail,
+      doctor: {
+        ...detail.doctor,
+        specialization: doctor.specialization,
+        department: doctor.department,
+        feePaise: doctor.feePaise,
+      },
+    };
   }
 
   /** APT-1..4. */
