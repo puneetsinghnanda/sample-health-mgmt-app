@@ -49,6 +49,53 @@ describe('PatientsPage next appointment column (HMS-2)', () => {
   });
 });
 
+describe('PatientsPage unchanged by the patient page change (HMS-41)', () => {
+  function renderWith(page: unknown) {
+    vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify(page), { status: 200 })));
+    render(
+      <MemoryRouter future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
+        <PatientsPage />
+      </MemoryRouter>,
+    );
+  }
+
+  it('HMS-41 REQ-9 (S-2 AC2): the list columns are unchanged and there is no registration column', async () => {
+    renderWith(DATA);
+    await screen.findByText('Test Patient 001');
+    const headers = screen.getAllByRole('columnheader').map((th) => th.textContent);
+    expect(headers).toEqual(['Code', 'Name', 'Age', 'Gender', 'Phone', 'Status', 'Next appointment']);
+    expect(screen.queryByText(/Registered/)).toBeNull();
+    expect(screen.queryByText('01 Oct 2026, 10:00')).toBeNull();
+  });
+
+  const LEAKY = {
+    ...DATA,
+    items: [{
+      ...DATA.items[0]!,
+      medicalHistory: { bloodGroup: 'AB-', allergies: ['Test Allergy 001'], chronicConditions: ['Test Condition 001'], currentMedications: ['Test Medication 001'], notes: 'Test Note 001' },
+      email: 'user@example.com', address: 'Test Address 001',
+      emergencyContact: { name: 'Test Contact 001', phone: '+91 00000 00001' },
+    }],
+    total: 1,
+  };
+
+  it('HMS-41 REQ-12 (S-3 AC1): no medical history is shown in the list, even when the data carries it', async () => {
+    renderWith(LEAKY);
+    await screen.findByText('Test Patient 001');
+    for (const text of ['AB-', 'Test Allergy 001', 'Test Condition 001', 'Test Medication 001', 'Test Note 001']) {
+      expect(screen.queryByText(new RegExp(text))).toBeNull();
+    }
+  });
+
+  it('HMS-41 REQ-13 (S-3 AC2): no email, address or emergency contact is shown in the list', async () => {
+    renderWith(LEAKY);
+    await screen.findByText('Test Patient 001');
+    for (const text of ['user@example.com', 'Test Address 001', 'Test Contact 001', '+91 00000 00001']) {
+      expect(screen.queryByText(new RegExp(text.replace(/[+.]/g, '\\$&')))).toBeNull();
+    }
+  });
+});
+
 describe('PatientsPage match count (LIVE-1)', () => {
   function renderWith(page: Page<PatientListItem>) {
     vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify(page), { status: 200 })));
