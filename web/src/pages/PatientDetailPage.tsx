@@ -6,7 +6,8 @@ import { ErrorBanner } from '../components/ErrorBanner';
 import { Loading } from '../components/Loading';
 import { StatusBadge } from '../components/StatusBadge';
 import { useAsync } from '../hooks/useAsync';
-import { GENDER_LABEL } from '../lib/format';
+import { useSettings } from '../hooks/useSettings';
+import { GENDER_LABEL, dateTime } from '../lib/format';
 
 const list = (items: string[]) => (items.length ? items.join(', ') : 'None recorded');
 
@@ -16,6 +17,7 @@ export function PatientDetailPage() {
   const navigate = useNavigate();
   const [error, setError] = useState<string>();
   const patient = useAsync(() => api.patient(id), id);
+  const { timeZone } = useSettings();
 
   async function remove() {
     if (!window.confirm('Delete this patient? This cannot be undone.')) return;
@@ -48,6 +50,8 @@ export function PatientDetailPage() {
       <dl className="details">
         <dt>Date of birth</dt>
         <dd>{p.dateOfBirth} ({p.age} years)</dd>
+        <dt>Registered on</dt>
+        <dd>{dateTime(p.registeredAt, timeZone)}</dd>
         <dt>Gender</dt>
         <dd>{GENDER_LABEL[p.gender] ?? p.gender}</dd>
         <dt>Phone</dt>
