@@ -22,6 +22,9 @@ export interface DaySchedule {
   appointments: AppointmentSummary[];
 }
 
+/** HMS-28: the weekday filter's allowed values, ISO 1 = Monday .. 7 = Sunday, as query text. */
+const WEEKDAY_VALUES = ['1', '2', '3', '4', '5', '6', '7'] as const;
+
 /** PRD §4.1, DOC-1..7, and the day schedule of APT-10. */
 export class DoctorService {
   constructor(
@@ -30,7 +33,10 @@ export class DoctorService {
     private readonly clock: () => Date,
   ) {}
 
-  /** DOC-2; with_today=true adds each doctor's appointments today (HMS-6). */
+  /**
+   * DOC-2; with_today=true adds each doctor's appointments today (HMS-6) and availability weekdays (HMS-28).
+   * HMS-28: weekday=1..7 lists only doctors with at least one availability block that weekday.
+   */
   async list(query: Record<string, unknown>, page: number): Promise<Page<DoctorSummary | DoctorListRow>> {
     const f = new Fields(query);
     const withToday = f.oneOf('with_today', ['true', 'false'] as const) === 'true';
@@ -40,6 +46,7 @@ export class DoctorService {
     if (departmentId !== undefined && !Number.isInteger(departmentId)) f.fail('departmentId', 'must be an id');
     if (specializationId !== undefined && !Number.isInteger(specializationId)) f.fail('specializationId', 'must be an id');
     const status = f.oneOf('status', RECORD_STATUSES);
+    const weekdayText = f.oneOf('weekday', WEEKDAY_VALUES);
     const text = f.text('q', { max: 100 });
     f.done();
     const size = this.config.pageSize;
@@ -48,6 +55,7 @@ export class DoctorService {
       departmentId,
       specializationId,
       status,
+      weekday: weekdayText === undefined ? undefined : Number(weekdayText),
       limit: size,
       offset: (page - 1) * size,
     });
@@ -55,8 +63,17 @@ export class DoctorService {
     // Same rule as the dashboard's "Appointments today": starts today in the hospital zone, not cancelled.
     const tz = this.config.timeZone;
     const { start, end } = dayBounds(localDay(this.clock(), tz), tz);
-    const counts = await new AppointmentRepo(this.db).countTodayByDoctor(items.map((d) => d.id), start, end);
-    return { items: items.map((d) => ({ ...d, today_count: counts.get(d.id) ?? 0 })), page, page_size: size, total };
+    const ids = items.map((d) => d.id);
+    const [counts, weekdays] = await Promise.all([
+      new AppointmentRepo(this.db).countTodayByDoctor(ids, start, end),
+      new DoctorRepo(this.db).weekdaysByDoctor(ids),
+    ]);
+    return {
+      items: items.map((d) => ({ ...d, today_count: counts.get(d.id) ?? 0, weekdays: weekdays.get(d.id) ?? [] })),
+      page,
+      page_size: size,
+      total,
+    };
   }
 
   async get(id: number): Promise<DoctorDetail> {
