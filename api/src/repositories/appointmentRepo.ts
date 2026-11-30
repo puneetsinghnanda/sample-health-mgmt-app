@@ -88,7 +88,8 @@ export class AppointmentRepo {
     return (await this.db.query<DetailRow>(`${SUMMARY_SELECT} WHERE a.id = $1${lock}`, [id])).rows[0] ?? null;
   }
 
-  async detail(id: number): Promise<AppointmentDetail | null> {
+  /** The appointment with its summary doctor; AppointmentService.get adds the doctor's current details (HMS-31). */
+  async detail(id: number): Promise<(Omit<AppointmentDetail, 'doctor'> & Pick<AppointmentSummary, 'doctor'>) | null> {
     const row = await this.get(id);
     if (!row) return null;
     const history = (

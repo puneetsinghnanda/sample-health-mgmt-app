@@ -125,7 +125,18 @@ export interface AppointmentEvent {
   at: string;
 }
 
+/** HMS-31: the appointment's doctor with their current specialization, department and fee. No contact details. */
+export interface AppointmentDoctor {
+  id: number;
+  code: string;
+  fullName: string;
+  specialization: DoctorSummary['specialization'];
+  department: DoctorSummary['department'];
+  feePaise: number;
+}
+
 export interface AppointmentDetail extends AppointmentSummary {
+  doctor: AppointmentDoctor;
   reason: string | null;
   cancellationReason: string | null;
   history: AppointmentEvent[];
