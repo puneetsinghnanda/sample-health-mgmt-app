@@ -1,4 +1,4 @@
-import type { AvailabilityBlock } from '../types';
+import type { AppointmentSummary, AvailabilityBlock } from '../types';
 import { isoWeekday, localParts, MINUTE, parseHhmm, zonedToUtc } from './time';
 
 /**
@@ -41,6 +41,22 @@ export function daySlots(blocks: AvailabilityBlock[], slotMinutes: number, day: 
     const start = zonedToUtc(day, m, tz);
     const label = `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`;
     return { start, end: new Date(start.getTime() + slotMinutes * MINUTE), label };
+  });
+}
+
+export type SlotState = 'FREE' | 'BOOKED' | 'PAST';
+
+/**
+ * APT-10 / HMS-9 / HMS-23: the one slot-state rule shared by the day schedule, the next 7 days and the dashboard.
+ * A slot overlapped by a non-cancelled appointment is BOOKED; otherwise it is PAST when it starts at or before now, else FREE.
+ */
+export function slotStates(
+  blocks: AvailabilityBlock[], slotMinutes: number, date: string, appointments: AppointmentSummary[], now: number, tz: string,
+): Array<{ s: { start: Date; end: Date; label: string }; state: SlotState; taken: AppointmentSummary | undefined }> {
+  return daySlots(blocks, slotMinutes, date, tz).map((s) => {
+    const taken = appointments.find((a) => Date.parse(a.startsAt) < s.end.getTime() && Date.parse(a.endsAt) > s.start.getTime());
+    const state: SlotState = taken ? 'BOOKED' : s.start.getTime() <= now ? 'PAST' : 'FREE';
+    return { s, state, taken };
   });
 }
 

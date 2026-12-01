@@ -9,6 +9,7 @@ const DATA: Dashboard = {
   period: { name: 'today', from: '2026-10-19', to: '2026-10-19' },
   totals: { patients: 200, doctors: 12, appointmentsToday: 31, upcoming: 140, completed: 9, cancelled: 2, noShows: 4 },
   next: [],
+  onDuty: [],
 };
 
 describe('DashboardPage (PRD §4.4)', () => {
@@ -53,6 +54,41 @@ describe('DashboardPage (PRD §4.4)', () => {
     fireEvent.change(screen.getByRole('combobox'), { target: { value: '7d' } });
     const tile = await screen.findByRole('link', { name: /11\s*No-shows/ });
     expect(tile.getAttribute('href')).toBe('/appointments?status=NO_SHOW&from=2026-10-13&to=2026-10-19');
+  });
+
+  it('HMS-23 REQ-1/REQ-3/REQ-4/REQ-5/REQ-6/REQ-7/REQ-13/REQ-14: On duty today lists each row below the tiles', async () => {
+    const onDuty: Dashboard = {
+      ...DATA,
+      onDuty: [
+        { doctorId: 1, doctorName: 'Dr. Test Doctor One', department: { name: 'Outpatient', status: 'ACTIVE' }, booked: 2, free: 7, nextFree: '10:15' },
+        { doctorId: 2, doctorName: 'Dr. Test Doctor Two', department: { name: 'Surgery', status: 'INACTIVE' }, booked: 2, free: 0, nextFree: null },
+      ],
+    };
+    vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify(onDuty), { status: 200 })));
+    const { container } = render(
+      <MemoryRouter future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
+        <DashboardPage />
+      </MemoryRouter>,
+    );
+    const heading = await screen.findByRole('heading', { name: 'On duty today' });
+    const tiles = container.querySelector('.tiles')!;
+    expect(tiles.compareDocumentPosition(heading) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(screen.getByRole('link', { name: 'Dr. Test Doctor One' }).getAttribute('href')).toBe('/doctors/1?date=2026-10-19');
+    const rows = container.querySelectorAll('table.on-duty tbody tr');
+    expect([...rows].map((r) => [...r.querySelectorAll('td')].map((td) => td.textContent))).toEqual([
+      ['Dr. Test Doctor One', 'Outpatient', '2', '7', '10:15'],
+      ['Dr. Test Doctor Two', 'Surgery (Inactive)', '2', '0', 'Fully booked'],
+    ]);
+  });
+
+  it('HMS-23 REQ-15: with no doctor on duty the section says so', async () => {
+    vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify(DATA), { status: 200 })));
+    render(
+      <MemoryRouter future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
+        <DashboardPage />
+      </MemoryRouter>,
+    );
+    expect(await screen.findByText('No doctors on duty today')).toBeTruthy();
   });
 
   it('HMS-3 REQ-2 edge: a period with no No-shows shows 0', async () => {

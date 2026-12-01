@@ -51,6 +51,15 @@ export interface DoctorFields {
   status: RecordStatus;
 }
 
+/** HMS-23: an Active doctor with availability on one weekday. No contact details (DSH-9). */
+export interface OnDutyCandidate {
+  id: number;
+  fullName: string;
+  department: { name: string; status: RecordStatus };
+  slotMinutes: number;
+  blocks: AvailabilityBlock[];
+}
+
 export interface DoctorFilter {
   q?: { text: string; id: number | null };
   departmentId?: number;
@@ -136,6 +145,36 @@ export class DoctorRepo {
         [id],
       )
     ).rows;
+  }
+
+  /** HMS-23: Active doctors with at least one availability block on `weekday` (1 = Monday), with that day's blocks. */
+  async onDuty(weekday: number): Promise<OnDutyCandidate[]> {
+    const { rows } = await this.db.query<{
+      id: number; full_name: string; department_name: string; department_status: RecordStatus; slot_minutes: number;
+      weekday: number; start: string; end: string;
+    }>(
+      `SELECT d.id, d.full_name, dp.name AS department_name, dp.status AS department_status, d.slot_minutes,
+              b.weekday, to_char(b.start_time, 'HH24:MI') AS start, to_char(b.end_time, 'HH24:MI') AS "end"
+         FROM doctor d
+         JOIN department dp ON dp.id = d.department_id
+         JOIN availability_block b ON b.doctor_id = d.id
+        WHERE d.status = 'ACTIVE' AND b.weekday = $1
+        ORDER BY lower(d.full_name), d.id, b.start_time`,
+      [weekday],
+    );
+    const byId = new Map<number, OnDutyCandidate>();
+    for (const r of rows) {
+      let c = byId.get(r.id);
+      if (!c) {
+        c = {
+          id: r.id, fullName: r.full_name, department: { name: r.department_name, status: r.department_status },
+          slotMinutes: r.slot_minutes, blocks: [],
+        };
+        byId.set(r.id, c);
+      }
+      c.blocks.push({ weekday: r.weekday, start: r.start, end: r.end });
+    }
+    return [...byId.values()];
   }
 
   async replaceAvailability(id: number, blocks: AvailabilityBlock[]): Promise<void> {

@@ -1,10 +1,12 @@
 import type { AppConfig } from '../config';
 import type { Database } from '../db';
 import { lastDays } from '../lib/periods';
-import { dayBounds } from '../lib/time';
+import { slotStates } from '../lib/slots';
+import { dayBounds, isoWeekday } from '../lib/time';
 import { Fields } from '../lib/validate';
-import { SUMMARY_SELECT, toSummary } from '../repositories/appointmentRepo';
-import type { AppointmentSummary } from '../types';
+import { AppointmentRepo, SUMMARY_SELECT, toSummary } from '../repositories/appointmentRepo';
+import { DoctorRepo } from '../repositories/doctorRepo';
+import type { AppointmentSummary, RecordStatus } from '../types';
 
 export const PERIODS = ['today', '7d', '30d'] as const;
 export type Period = (typeof PERIODS)[number];
@@ -23,6 +25,19 @@ export interface Dashboard {
     noShows: number;
   };
   next: AppointmentSummary[];
+  /** HMS-23: doctors on duty today, not filtered by period. */
+  onDuty: OnDutyRow[];
+}
+
+/** HMS-23: one doctor's slots today, counted as the day schedule shows them. No contact details (DSH-9). */
+export interface OnDutyRow {
+  doctorId: number;
+  doctorName: string;
+  department: { name: string; status: RecordStatus };
+  booked: number;
+  free: number;
+  /** HH:MM hospital-local start of the earliest free slot; null when no slot is free. */
+  nextFree: string | null;
 }
 
 /** PRD §4.4. Counts only: no contact details or medical history (DSH-9). */
@@ -75,6 +90,41 @@ export class DashboardService {
         noShows: Number(r.no_shows),
       },
       next,
+      onDuty: await this.onDuty(today, now),
     };
+  }
+
+  /**
+   * HMS-23: Active doctors with at least one slot today (hospital zone), with booked, free and next free slot.
+   * Sorted by free slots, most first, then by name, then by id.
+   */
+  private async onDuty(today: string, now: Date): Promise<OnDutyRow[]> {
+    const tz = this.config.timeZone;
+    const candidates = await new DoctorRepo(this.db).onDuty(isoWeekday(today));
+    const { start, end } = dayBounds(today, tz);
+    const appointments = await new AppointmentRepo(this.db).occupyingBetweenForDoctors(candidates.map((c) => c.id), start, end);
+    const rows: OnDutyRow[] = [];
+    for (const c of candidates) {
+      const own = appointments.filter((a) => a.doctor.id === c.id);
+      const states = slotStates(c.blocks, c.slotMinutes, today, own, now.getTime(), tz);
+      // A block shorter than the slot length gives no slots: such a doctor is not on duty.
+      if (states.length === 0) continue;
+      const free = states.filter((x) => x.state === 'FREE');
+      rows.push({
+        doctorId: c.id,
+        doctorName: c.fullName,
+        department: c.department,
+        booked: states.filter((x) => x.state === 'BOOKED').length,
+        free: free.length,
+        nextFree: free[0]?.s.label ?? null,
+      });
+    }
+    return rows.sort((a, b) => {
+      if (a.free !== b.free) return b.free - a.free;
+      const x = a.doctorName.toLowerCase();
+      const y = b.doctorName.toLowerCase();
+      if (x !== y) return x < y ? -1 : 1;
+      return a.doctorId - b.doctorId;
+    });
   }
 }

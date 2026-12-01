@@ -58,6 +58,35 @@ export function DashboardPage() {
               to={`/appointments${query({ status: 'NO_SHOW', from: data.period.from, to: data.period.to })}`}
             />
           </div>
+          <h2>On duty today</h2>
+          {data.onDuty.length === 0 ? (
+            <p className="muted">No doctors on duty today</p>
+          ) : (
+            <table className="on-duty">
+              <thead>
+                <tr>
+                  <th scope="col">Doctor</th>
+                  <th scope="col">Department</th>
+                  <th scope="col">Booked</th>
+                  <th scope="col">Free</th>
+                  <th scope="col">Next free</th>
+                </tr>
+              </thead>
+              <tbody>
+                {data.onDuty.map((r) => (
+                  <tr key={r.doctorId}>
+                    <td>
+                      <Link to={`/doctors/${r.doctorId}?date=${data.today}`}>{r.doctorName}</Link>
+                    </td>
+                    <td>{r.department.name}{r.department.status === 'INACTIVE' && ' (Inactive)'}</td>
+                    <td>{r.booked}</td>
+                    <td>{r.free}</td>
+                    <td>{r.nextFree ?? 'Fully booked'}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          )}
           <h2>Next appointments</h2>
           <AppointmentTable items={data.next} />
         </>

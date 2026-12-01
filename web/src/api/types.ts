@@ -140,4 +140,16 @@ export interface Dashboard {
   period: { name: Period; from: string; to: string };
   totals: { patients: number; doctors: number; appointmentsToday: number; upcoming: number; completed: number; cancelled: number; noShows: number };
   next: AppointmentSummary[];
+  /** HMS-23: doctors on duty today, not filtered by period. */
+  onDuty: OnDutyRow[];
+}
+
+/** HMS-23: one on-duty doctor's slots today. nextFree is HH:MM hospital time, null when no slot is free. */
+export interface OnDutyRow {
+  doctorId: number;
+  doctorName: string;
+  department: { name: string; status: RecordStatus };
+  booked: number;
+  free: number;
+  nextFree: string | null;
 }

@@ -121,6 +121,18 @@ export class AppointmentRepo {
     ).rows.map(toSummary);
   }
 
+  /** HMS-23: occupyingBetween for several doctors in one query: their appointments overlapping [from, to), except cancelled ones. */
+  async occupyingBetweenForDoctors(doctorIds: number[], from: Date, to: Date): Promise<AppointmentSummary[]> {
+    if (doctorIds.length === 0) return [];
+    return (
+      await this.db.query<SummaryRow>(
+        `${SUMMARY_SELECT} WHERE a.doctor_id = ANY($1::int[]) AND a.status <> 'CANCELLED' AND a.starts_at < $3 AND a.ends_at > $2
+          ORDER BY a.starts_at`,
+        [doctorIds, from, to],
+      )
+    ).rows.map(toSummary);
+  }
+
   /** HMS-6: per doctor, the appointments that start in [from, to), except cancelled ones. */
   async countTodayByDoctor(doctorIds: number[], from: Date, to: Date): Promise<Map<number, number>> {
     if (doctorIds.length === 0) return new Map();
