@@ -3,7 +3,7 @@ import { inTransaction, type Database, type Queryable } from '../db';
 import { formatCode, idFromCode } from '../lib/codes';
 import { conflict, fieldError, notFound, pgError } from '../lib/errors';
 import { lastDays } from '../lib/periods';
-import { availabilityProblem, daySlots, withinAvailability } from '../lib/slots';
+import { availabilityProblem, slotStates, withinAvailability } from '../lib/slots';
 import { addDays, dayBounds, localDay } from '../lib/time';
 import { Fields } from '../lib/validate';
 import { AppointmentRepo } from '../repositories/appointmentRepo';
@@ -148,19 +148,10 @@ export class DoctorService {
     const { start, end } = dayBounds(date, tz);
     const appointments = await new AppointmentRepo(this.db).occupyingBetween(id, start, end);
     const now = this.clock().getTime();
-    const slots = this.slotStates(await repo.availability(id), doctor.slotMinutes, date, appointments, now).map(({ s, state, taken }) => (
+    const slots = slotStates(await repo.availability(id), doctor.slotMinutes, date, appointments, now, tz).map(({ s, state, taken }) => (
       { start: s.start.toISOString(), end: s.end.toISOString(), label: s.label, state, ...(taken ? { appointment: taken } : {}) }
     ));
     return { doctorId: id, date, slotMinutes: doctor.slotMinutes, slots, appointments };
-  }
-
-  /** APT-10 / HMS-9: the one slot-state rule shared by the day schedule and the next 7 days. */
-  private slotStates(blocks: AvailabilityBlock[], slotMinutes: number, date: string, appointments: AppointmentSummary[], now: number) {
-    return daySlots(blocks, slotMinutes, date, this.config.timeZone).map((s) => {
-      const taken = appointments.find((a) => Date.parse(a.startsAt) < s.end.getTime() && Date.parse(a.endsAt) > s.start.getTime());
-      const state: 'FREE' | 'BOOKED' | 'PAST' = taken ? 'BOOKED' : s.start.getTime() <= now ? 'PAST' : 'FREE';
-      return { s, state, taken };
-    });
   }
 
   /** HMS-9: today to 6 days ahead in the hospital zone, counted exactly as the day schedule shows each day. */
@@ -173,7 +164,7 @@ export class DoctorService {
     const { end } = dayBounds(days[days.length - 1]!, tz);
     const appointments = await new AppointmentRepo(this.db).occupyingBetween(id, start, end);
     return days.map((date) => {
-      const states = this.slotStates(blocks, slotMinutes, date, appointments, now.getTime());
+      const states = slotStates(blocks, slotMinutes, date, appointments, now.getTime(), tz);
       if (states.length === 0) return { date, available: false, booked: null, free: null };
       return {
         date,
