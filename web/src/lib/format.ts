@@ -6,6 +6,11 @@ export function weekdayName(isoWeekday: number): string {
   return WEEKDAYS[isoWeekday - 1] ?? `Day ${isoWeekday}`;
 }
 
+/** HMS-28: short weekday name ("Mon" .. "Sun"), the first three letters of the WEEKDAYS name. */
+export function weekdayShort(isoWeekday: number): string {
+  return weekdayName(isoWeekday).slice(0, 3);
+}
+
 /** Paise to "₹500.00" (PRD: fees in INR, stored as integer paise). */
 export function rupees(paise: number): string {
   return `₹${(paise / 100).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
