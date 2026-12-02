@@ -42,8 +42,13 @@ export interface DoctorSummary {
   status: RecordStatus;
 }
 
+/** HMS-28: a doctors-list item with the distinct weekdays (1 = Monday .. 7 = Sunday, ascending) of its availability blocks. */
+export interface DoctorListItem extends DoctorSummary {
+  weekdays: number[];
+}
+
 /** HMS-6: a doctors-list row with the doctor's appointments that start today, except cancelled ones. */
-export interface DoctorListRow extends DoctorSummary {
+export interface DoctorListRow extends DoctorListItem {
   today_count: number;
 }
 

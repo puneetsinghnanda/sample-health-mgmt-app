@@ -1,7 +1,7 @@
 import type { Queryable } from '../db';
 import { formatCode } from '../lib/codes';
 import { SUMMARY_SELECT, toSummary } from './appointmentRepo';
-import type { AppointmentSummary, AvailabilityBlock, DoctorSummary, RecordStatus } from '../types';
+import type { AppointmentSummary, AvailabilityBlock, DoctorListItem, DoctorSummary, RecordStatus } from '../types';
 
 interface Row {
   id: number;
@@ -19,13 +19,18 @@ interface Row {
   status: RecordStatus;
 }
 
-const SELECT = `
+const COLUMNS_SQL = `
   SELECT d.id, d.full_name, d.specialization_id, s.name AS specialization_name, s.status AS specialization_status,
          d.department_id, dp.name AS department_name, dp.status AS department_status,
-         d.phone, d.email, d.fee_paise, d.slot_minutes, d.status
+         d.phone, d.email, d.fee_paise, d.slot_minutes, d.status`;
+const FROM_SQL = `
     FROM doctor d
     JOIN specialization s ON s.id = d.specialization_id
     JOIN department dp ON dp.id = d.department_id`;
+const SELECT = `${COLUMNS_SQL}${FROM_SQL}`;
+/** HMS-28: the list also carries the distinct weekdays of the doctor's availability blocks, ascending. */
+const LIST_SELECT = `${COLUMNS_SQL},
+         ARRAY(SELECT DISTINCT ab.weekday FROM availability_block ab WHERE ab.doctor_id = d.id ORDER BY ab.weekday)::int[] AS weekdays${FROM_SQL}`;
 
 const toSummary_ = (r: Row): DoctorSummary => ({
   id: r.id,
@@ -56,6 +61,8 @@ export interface DoctorFilter {
   departmentId?: number;
   specializationId?: number;
   status?: RecordStatus;
+  /** HMS-28: only doctors with at least one availability block on this weekday (1 = Monday .. 7 = Sunday). */
+  weekday?: number;
   limit: number;
   offset: number;
 }
@@ -74,7 +81,7 @@ const COLUMNS: Record<keyof DoctorFields, string> = {
 export class DoctorRepo {
   constructor(private readonly db: Queryable) {}
 
-  async list(f: DoctorFilter): Promise<{ items: DoctorSummary[]; total: number }> {
+  async list(f: DoctorFilter): Promise<{ items: DoctorListItem[]; total: number }> {
     const where: string[] = [];
     const params: unknown[] = [];
     const p = (v: unknown): string => {
@@ -88,12 +95,19 @@ export class DoctorRepo {
     if (f.departmentId !== undefined) where.push(`d.department_id = ${p(f.departmentId)}`);
     if (f.specializationId !== undefined) where.push(`d.specialization_id = ${p(f.specializationId)}`);
     if (f.status !== undefined) where.push(`d.status = ${p(f.status)}`);
+    // HMS-28: EXISTS, not a join, so a doctor with several blocks on the weekday is listed and counted once.
+    if (f.weekday !== undefined) {
+      where.push(`EXISTS (SELECT 1 FROM availability_block ab WHERE ab.doctor_id = d.id AND ab.weekday = ${p(f.weekday)})`);
+    }
     const clause = where.length ? `WHERE ${where.join(' AND ')}` : '';
     const total = Number((await this.db.query<{ n: string }>(`SELECT count(*) AS n FROM doctor d ${clause}`, params)).rows[0]?.n ?? 0);
     const rows = (
-      await this.db.query<Row>(`${SELECT} ${clause} ORDER BY lower(d.full_name), d.id LIMIT ${p(f.limit)} OFFSET ${p(f.offset)}`, params)
+      await this.db.query<Row & { weekdays: number[] }>(
+        `${LIST_SELECT} ${clause} ORDER BY lower(d.full_name), d.id LIMIT ${p(f.limit)} OFFSET ${p(f.offset)}`,
+        params,
+      )
     ).rows;
-    return { items: rows.map(toSummary_), total };
+    return { items: rows.map((r) => ({ ...toSummary_(r), weekdays: r.weekdays })), total };
   }
 
   async get(id: number, forUpdate = false): Promise<DoctorSummary | null> {

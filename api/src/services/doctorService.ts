@@ -10,8 +10,11 @@ import { AppointmentRepo } from '../repositories/appointmentRepo';
 import { DoctorRepo, type DoctorFields } from '../repositories/doctorRepo';
 import {
   RECORD_STATUSES, SLOT_MINUTES, type AppointmentSummary, type AvailabilityBlock, type DoctorDetail,
-  type DoctorListRow, type DoctorSummary, type NextDay, type Page, type RecordStatus,
+  type DoctorListItem, type DoctorListRow, type NextDay, type Page, type RecordStatus,
 } from '../types';
+
+/** HMS-28: the weekday filter takes 1 = Monday .. 7 = Sunday, as availability_block stores them. */
+const WEEKDAY_VALUES = ['1', '2', '3', '4', '5', '6', '7'] as const;
 
 export interface DaySchedule {
   doctorId: number;
@@ -30,8 +33,8 @@ export class DoctorService {
     private readonly clock: () => Date,
   ) {}
 
-  /** DOC-2; with_today=true adds each doctor's appointments today (HMS-6). */
-  async list(query: Record<string, unknown>, page: number): Promise<Page<DoctorSummary | DoctorListRow>> {
+  /** DOC-2; with_today=true adds each doctor's appointments today (HMS-6); weekday=1..7 filters by availability (HMS-28). */
+  async list(query: Record<string, unknown>, page: number): Promise<Page<DoctorListItem | DoctorListRow>> {
     const f = new Fields(query);
     const withToday = f.oneOf('with_today', ['true', 'false'] as const) === 'true';
     const departmentId = typeof query.departmentId === 'string' && query.departmentId ? Number(query.departmentId) : undefined;
@@ -40,6 +43,7 @@ export class DoctorService {
     if (departmentId !== undefined && !Number.isInteger(departmentId)) f.fail('departmentId', 'must be an id');
     if (specializationId !== undefined && !Number.isInteger(specializationId)) f.fail('specializationId', 'must be an id');
     const status = f.oneOf('status', RECORD_STATUSES);
+    const weekday = f.oneOf('weekday', WEEKDAY_VALUES);
     const text = f.text('q', { max: 100 });
     f.done();
     const size = this.config.pageSize;
@@ -48,6 +52,7 @@ export class DoctorService {
       departmentId,
       specializationId,
       status,
+      weekday: weekday === undefined ? undefined : Number(weekday),
       limit: size,
       offset: (page - 1) * size,
     });
