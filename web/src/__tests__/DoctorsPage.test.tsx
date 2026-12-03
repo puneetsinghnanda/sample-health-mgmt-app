@@ -1,4 +1,4 @@
-import { render, screen, within } from '@testing-library/react';
+import { fireEvent, render, screen, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { describe, expect, it, vi } from 'vitest';
 import type { DoctorListRow, Page } from '../api/types';
@@ -67,5 +67,61 @@ describe('DoctorsPage Today column (HMS-6)', () => {
     const link = within(await todayCell('Test Doctor 002')).getByRole('link');
     expect(link.textContent).toBe('0');
     expect(link.getAttribute('href')).toContain('doctorId=2');
+  });
+});
+
+describe('DoctorsPage match count (HMS-41)', () => {
+  function respond(page: Page<DoctorListRow>) {
+    return async (url: string) =>
+      new Response(JSON.stringify(url.startsWith('/api/doctors') ? page : { items: [] }), { status: 200 });
+  }
+
+  function renderWith(impl: (url: string) => Promise<Response>) {
+    vi.stubGlobal('fetch', vi.fn(impl));
+    render(
+      <MemoryRouter future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
+        <DoctorsPage />
+      </MemoryRouter>,
+    );
+  }
+
+  it('HMS-41 REQ-1, REQ-3, REQ-5: shows every match from total, not only the rows on this page', async () => {
+    renderWith(respond({ ...DATA, total: 25 }));
+    const count = await screen.findByText('25 doctors');
+    expect(count.tagName).toBe('P');
+    expect(count.className).toBe('muted');
+    expect(count.getAttribute('aria-live')).toBe('polite');
+    expect(screen.queryByText('2 doctors')).toBeNull();
+  });
+
+  it('HMS-41 REQ-2: one match reads "1 doctor"', async () => {
+    renderWith(respond({ ...DATA, items: [DATA.items[0]!], total: 1 }));
+    expect(await screen.findByText('1 doctor')).toBeTruthy();
+    expect(screen.queryByText('1 doctors')).toBeNull();
+  });
+
+  it('HMS-41 REQ-3, REQ-6: no match shows "0 doctors" and keeps the empty message', async () => {
+    renderWith(respond({ ...DATA, items: [], total: 0 }));
+    expect(await screen.findByText('0 doctors')).toBeTruthy();
+    expect(screen.getByText('No doctors match.')).toBeTruthy();
+  });
+
+  it('HMS-41 REQ-4: the count follows a change of the search text', async () => {
+    let total = 25;
+    renderWith((url) => respond({ ...DATA, total })(url));
+    expect(await screen.findByText('25 doctors')).toBeTruthy();
+    total = 1;
+    fireEvent.change(screen.getByLabelText('Search by name or code'), { target: { value: 'Test Doctor 001' } });
+    expect(await screen.findByText('1 doctor')).toBeTruthy();
+    expect(screen.queryByText('25 doctors')).toBeNull();
+  });
+
+  it('HMS-41 REQ-9: a failed list request shows the error and no count line', async () => {
+    renderWith(async (url) =>
+      url.startsWith('/api/doctors')
+        ? new Response(JSON.stringify({ error: { message: 'Test failure 001' } }), { status: 500 })
+        : new Response(JSON.stringify({ items: [] }), { status: 200 }));
+    expect(await screen.findByText('Test failure 001')).toBeTruthy();
+    expect(screen.queryByText(/^\d+ doctors?$/)).toBeNull();
   });
 });
