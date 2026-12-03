@@ -21,9 +21,9 @@ const DATA: Page<DoctorListRow> = {
   total: 2,
 };
 
-function renderPage() {
+function renderPage(data: Page<DoctorListRow> = DATA) {
   const fetchMock = vi.fn(async (url: string) =>
-    new Response(JSON.stringify(url.startsWith('/api/doctors') ? DATA : { items: [] }), { status: 200 }));
+    new Response(JSON.stringify(url.startsWith('/api/doctors') ? data : { items: [] }), { status: 200 }));
   vi.stubGlobal('fetch', fetchMock);
   render(
     <MemoryRouter future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
@@ -67,5 +67,28 @@ describe('DoctorsPage Today column (HMS-6)', () => {
     const link = within(await todayCell('Test Doctor 002')).getByRole('link');
     expect(link.textContent).toBe('0');
     expect(link.getAttribute('href')).toContain('doctorId=2');
+  });
+});
+
+describe('DoctorsPage count (HMS-901)', () => {
+  it('HMS-901 REQ-1, REQ-4: shows the total of all pages above the table, muted and announced politely', async () => {
+    renderPage({ ...DATA, total: 25 });
+    const count = await screen.findByText('25 doctors');
+    expect(count.tagName).toBe('P');
+    expect(count.className).toBe('muted');
+    expect(count.getAttribute('aria-live')).toBe('polite');
+    const table = screen.getByRole('table');
+    expect(count.compareDocumentPosition(table) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
+  it('HMS-901 REQ-2: says 1 doctor for a total of 1', async () => {
+    renderPage({ ...DATA, items: [DATA.items[0]!], total: 1 });
+    expect(await screen.findByText('1 doctor')).toBeTruthy();
+  });
+
+  it('HMS-901 REQ-2, REQ-5: says 0 doctors and keeps the empty message when nothing matches', async () => {
+    renderPage({ ...DATA, items: [], total: 0 });
+    expect(await screen.findByText('0 doctors')).toBeTruthy();
+    expect(screen.getByText('No doctors match.')).toBeTruthy();
   });
 });
