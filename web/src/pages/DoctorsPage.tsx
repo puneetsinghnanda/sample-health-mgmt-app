@@ -11,6 +11,7 @@ import { rupees, todayIn } from '../lib/format';
 /**
  * DOC-2: 20 per page by name; filter by department, specialization and status; search name or code.
  * HMS-6: "Today" counts each doctor's appointments today and links to them.
+ * HMS-45: the total above the table counts every matching doctor on all pages, styled and announced like the patient list.
  */
 export function DoctorsPage() {
   const [params, setParams] = useSearchParams();
@@ -62,6 +63,10 @@ export function DoctorsPage() {
       {list.loading && !list.data && <Loading />}
       {list.data && (
         <>
+          {/* HMS-45: every doctor that matches the search and filters, not only this page (total from the list response). */}
+          <p className="muted" aria-live="polite">
+            {list.data.total === 1 ? '1 doctor' : `${list.data.total} doctors`}
+          </p>
           <table>
             <thead>
               <tr>
