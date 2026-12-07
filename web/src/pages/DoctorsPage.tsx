@@ -62,6 +62,10 @@ export function DoctorsPage() {
       {list.loading && !list.data && <Loading />}
       {list.data && (
         <>
+          {/* HMS-43: every doctor that matches the search and filters, not only this page. */}
+          <p className="muted" aria-live="polite">
+            {list.data.total === 1 ? '1 doctor' : `${list.data.total} doctors`}
+          </p>
           <table>
             <thead>
               <tr>

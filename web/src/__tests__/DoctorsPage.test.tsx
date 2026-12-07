@@ -1,4 +1,4 @@
-import { render, screen, within } from '@testing-library/react';
+import { fireEvent, render, screen, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { describe, expect, it, vi } from 'vitest';
 import type { DoctorListRow, Page } from '../api/types';
@@ -38,6 +38,60 @@ async function todayCell(name: string): Promise<HTMLElement> {
   const cells = within(row).getAllByRole('cell');
   return cells[cells.length - 1]!;
 }
+
+function pageOf(total: number, rows: number, page = 1): Page<DoctorListRow> {
+  const items = Array.from({ length: rows }, (_, i) => ({
+    ...BASE, id: i + 1, code: `D-${1000 + i}`, fullName: `Test Doctor ${100 + i}`, today_count: 0,
+  }));
+  return { items, page, page_size: 20, total };
+}
+
+function renderWith(answer: (url: string) => Page<DoctorListRow>, entry = '/doctors') {
+  vi.stubGlobal('fetch', vi.fn(async (url: string) =>
+    new Response(JSON.stringify(url.startsWith('/api/doctors') ? answer(url) : { items: [] }), { status: 200 })));
+  render(
+    <MemoryRouter initialEntries={[entry]} future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
+      <DoctorsPage />
+    </MemoryRouter>,
+  );
+}
+
+describe('DoctorsPage match count (HMS-43)', () => {
+  it('HMS-43 REQ-1, REQ-5: page 2 shows the total of all pages above the table, with pagination', async () => {
+    renderWith(() => pageOf(25, 5, 2), '/doctors?page=2');
+    const count = await screen.findByText('25 doctors');
+    expect(count.compareDocumentPosition(screen.getByRole('table')) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(screen.queryByText('5 doctors')).toBeNull();
+    expect(screen.getByRole('navigation')).toBeTruthy();
+  });
+
+  it('HMS-43 REQ-2: one match reads "1 doctor"', async () => {
+    renderWith(() => pageOf(1, 1));
+    expect(await screen.findByText('1 doctor')).toBeTruthy();
+  });
+
+  it('HMS-43 REQ-2: no match reads "0 doctors" and keeps the empty message', async () => {
+    renderWith(() => pageOf(0, 0));
+    expect(await screen.findByText('0 doctors')).toBeTruthy();
+    expect(screen.getByText('No doctors match.')).toBeTruthy();
+  });
+
+  it('HMS-43 REQ-3: a changed filter shows the new total', async () => {
+    renderWith((url) => (url.includes('status=INACTIVE') ? pageOf(1, 1) : pageOf(25, 20)));
+    await screen.findByText('25 doctors');
+    fireEvent.change(screen.getByRole('combobox', { name: 'Status' }), { target: { value: 'INACTIVE' } });
+    expect(await screen.findByText('1 doctor')).toBeTruthy();
+    expect(screen.queryByText('25 doctors')).toBeNull();
+  });
+
+  it('HMS-43 REQ-4: the count is a muted, politely announced paragraph', async () => {
+    renderWith(() => pageOf(2, 2));
+    const count = await screen.findByText('2 doctors');
+    expect(count.tagName).toBe('P');
+    expect(count.className).toBe('muted');
+    expect(count.getAttribute('aria-live')).toBe('polite');
+  });
+});
 
 describe('DoctorsPage Today column (HMS-6)', () => {
   it('HMS-6 REQ-1, REQ-11: adds a Today column after the existing columns', async () => {
