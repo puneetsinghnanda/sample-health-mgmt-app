@@ -1,3 +1,4 @@
+import { useRef } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { api } from '../api/client';
 import { ErrorBanner } from '../components/ErrorBanner';
@@ -30,6 +31,15 @@ export function PatientsPage() {
     if (key !== 'page') next.delete('page');
     setParams(next);
   };
+  // HMS-43: the search input is uncontrolled, so Clear search resets it through a ref and focuses it.
+  const searchRef = useRef<HTMLInputElement>(null);
+  const clearSearch = () => {
+    set('q', '');
+    if (searchRef.current) {
+      searchRef.current.value = '';
+      searchRef.current.focus();
+    }
+  };
 
   return (
     <section>
@@ -38,7 +48,7 @@ export function PatientsPage() {
         <Link className="button" to="/patients/new">Register patient</Link>
       </div>
       <form className="filters" role="search" onSubmit={(e) => e.preventDefault()}>
-        <input aria-label="Search by name, code or phone" placeholder="Search name, P-000001 or phone" defaultValue={filters.q}
+        <input ref={searchRef} aria-label="Search by name, code or phone" placeholder="Search name, P-000001 or phone" defaultValue={filters.q}
           onChange={(e) => set('q', e.target.value)} />
         <select aria-label="Status" value={filters.status} onChange={(e) => set('status', e.target.value)}>
           <option value="">Any status</option>
@@ -53,6 +63,12 @@ export function PatientsPage() {
           {/* LIVE-1: every patient that matches the search, not only this page (total from the list response). */}
           <p className="muted" aria-live="polite">
             {list.data.total === 1 ? '1 patient' : `${list.data.total} patients`}
+            {filters.q && (
+              <>
+                {' '}
+                <button type="button" className="link" onClick={clearSearch}>Clear search</button>
+              </>
+            )}
           </p>
           <table>
             <thead>
