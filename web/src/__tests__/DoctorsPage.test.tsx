@@ -152,4 +152,44 @@ describe('DoctorsPage match count (HMS-902)', () => {
     expect(await screen.findByText('Test failure 001')).toBeTruthy();
     expect(screen.queryByText(/^\d+ doctors?$/)).toBeNull();
   });
+
+  const rows = (from: number, to: number): DoctorListRow[] =>
+    Array.from({ length: to - from + 1 }, (_, i) => {
+      const n = String(from + i).padStart(3, '0');
+      return { ...BASE, id: from + i, code: `D-0${n}`, fullName: `Test Doctor ${n}`, today_count: 0 };
+    });
+
+  it('HMS-902 REQ-1, REQ-3 edge: page 2 holding the 21st to the 25th doctor reads "25 doctors", not the 5 rows shown', async () => {
+    const fetchMock = renderWith([{ items: rows(21, 25), page: 2, page_size: 20, total: 25 }], '/doctors?page=2');
+    expect(await screen.findByText('25 doctors')).toBeTruthy();
+    expect(screen.getAllByRole('row')).toHaveLength(6);
+    expect(screen.getByText('Test Doctor 021')).toBeTruthy();
+    expect(screen.getByText('Test Doctor 025')).toBeTruthy();
+    expect(screen.queryByText('5 doctors')).toBeNull();
+    expect(screen.getByText('Page 2 of 2')).toBeTruthy();
+    expect(doctorCalls(fetchMock)[0]).toContain('page=2');
+  });
+
+  it('HMS-902 REQ-3 edge: a search with no match reads "0 doctors", not "0 doctor"', async () => {
+    const fetchMock = renderWith([{ items: [], page: 1, page_size: 20, total: 0 }], '/doctors?q=Test%20No%20Match');
+    expect(await screen.findByText('0 doctors')).toBeTruthy();
+    expect(screen.queryByText('0 doctor')).toBeNull();
+    expect(doctorCalls(fetchMock)[0]).toContain('q=Test+No+Match');
+  });
+
+  it('HMS-902 REQ-4, REQ-2: the count follows a search change from "25 doctors" to "1 doctor" and the page parameter is cleared', async () => {
+    const fetchMock = renderWith(
+      [{ items: rows(21, 25), page: 2, page_size: 20, total: 25 }, { ...DATA, items: [DATA.items[0]!], total: 1 }],
+      '/doctors?page=2',
+    );
+    expect(await screen.findByText('25 doctors')).toBeTruthy();
+    fireEvent.change(screen.getByLabelText('Search by name or code'), { target: { value: 'D-0001' } });
+    expect(await screen.findByText('1 doctor')).toBeTruthy();
+    expect(screen.queryByText('25 doctors')).toBeNull();
+    const calls = doctorCalls(fetchMock);
+    const last = calls[calls.length - 1]!;
+    expect(last).toContain('q=D-0001');
+    expect(last).toContain('page=1');
+    expect(last).not.toContain('page=2');
+  });
 });
