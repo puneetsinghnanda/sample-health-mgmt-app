@@ -34,6 +34,21 @@ async function noShowsCell(): Promise<HTMLElement> {
   return term.nextElementSibling as HTMLElement;
 }
 
+describe('DoctorDetailPage outside-availability notice (HMS-49)', () => {
+  it('HMS-49 REQ-17 (AC-21): one appointment reads "1 appointment falls outside", with no "(s)"', async () => {
+    renderPage({ ...DOCTOR, outsideAvailability: [11] });
+    const notice = await screen.findByText(/outside the\s+current availability/);
+    expect(notice.textContent).toMatch(/^1 appointment falls outside the\s+current availability\. Reschedule or cancel it\.$/);
+    expect(notice.textContent).not.toContain('(s)');
+  });
+
+  it('HMS-49 REQ-17 edge: two appointments read "2 appointments fall outside"', async () => {
+    renderPage({ ...DOCTOR, outsideAvailability: [11, 12] });
+    const notice = await screen.findByText(/outside the\s+current availability/);
+    expect(notice.textContent).toMatch(/^2 appointments fall outside the\s+current availability\. Reschedule or cancel them\.$/);
+  });
+});
+
 describe('DoctorDetailPage No-shows (HMS-7)', () => {
   it('HMS-7 REQ-1: shows "No-shows (last 30 days)" in the details list', async () => {
     renderPage(DOCTOR);
