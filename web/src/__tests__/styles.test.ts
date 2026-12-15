@@ -159,9 +159,11 @@ describe('HMS-48 tables', () => {
     expect(rule('tbody tr:hover td')).toContain('background: var(--surface-muted)');
   });
 
-  // Known gap (ut.md U-3): `tbody tr:hover td` (0,1,3) outranks `tr.flagged td` (0,1,2), so a hovered
-  // flagged row shows the hover colour, whatever the rule order. Not fixable in the test step.
-  it.todo('REQ-9 edge (AC-9): a hovered flagged row keeps its warning colour');
+  // `tbody tr:hover td` (0,1,3) outranks `tr.flagged td` (0,1,2), so a hovered flagged row needs its
+  // own rule (0,2,3) to keep the warning colour.
+  it('REQ-9 edge (AC-9): a hovered flagged row keeps its warning colour', () => {
+    expect(rule('tbody tr.flagged:hover td')).toContain('background: var(--warning-bg)');
+  });
 
   it('REQ-9 edge (AC-9): a flagged row (not hovered) still uses the warning background token', () => {
     expect(rule('tr.flagged td')).toContain('background: var(--warning-bg)');

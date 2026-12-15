@@ -127,6 +127,7 @@ th, td { text-align: left; padding: var(--sp-2) var(--sp-3); border-bottom: 1px 
 th { background: var(--surface); color: var(--muted); font-size: var(--fs-sm); font-weight: 600; }
 tbody tr:hover td { background: var(--surface-muted); }
 tr.flagged td { background: var(--warning-bg); }
+tbody tr.flagged:hover td { background: var(--warning-bg); }
 .num { text-align: right; font-variant-numeric: tabular-nums; }
 
 .details { display: grid; grid-template-columns: max-content 1fr; gap: var(--sp-2) var(--sp-6); background: var(--surface);
