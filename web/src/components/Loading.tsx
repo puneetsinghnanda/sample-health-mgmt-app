@@ -108,15 +108,16 @@ function Details({ rows }: { rows: number }) {
 }
 
 /** Detail pages: title and actions, then the main card's sections of label/value pairs. */
-export function SkeletonDetail({ sections = [6, 4] }: { sections?: number[] }) {
+export function SkeletonDetail({ sections = [6, 4], actions = 2 }: { sections?: number[]; actions?: number }) {
   return (
     <Status>
       <div className="page-head">
         <Bar className="skel-title" width="260px" />
-        <div className="actions">
-          <Bar className="skel-button" />
-          <Bar className="skel-button" />
-        </div>
+        {actions > 0 && (
+          <div className="actions">
+            {Array.from({ length: actions }, (_, i) => <Bar className="skel-button" key={i} />)}
+          </div>
+        )}
       </div>
       <div className="card">
         {sections.map((rows, s) => (

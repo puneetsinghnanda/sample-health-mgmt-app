@@ -40,9 +40,8 @@ export function DoctorsPage() {
       <div className="page-head">
         <div>
           <h1>Doctors</h1>
-          {list.data && (
-            <p className="page-sub">{list.data.total === 1 ? '1 doctor' : `${list.data.total.toLocaleString('en-IN')} doctors`}</p>
-          )}
+          {/* Always rendered, so the header keeps its height while the list loads. */}
+          <p className="page-sub">{list.data && (list.data.total === 1 ? '1 doctor' : `${list.data.total.toLocaleString('en-IN')} doctors`)}</p>
         </div>
         <Link className="button" to="/doctors/new">
           <PlusIcon />

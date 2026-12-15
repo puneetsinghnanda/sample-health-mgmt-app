@@ -30,7 +30,8 @@ export function AppointmentsPage() {
       <div className="page-head">
         <div>
           <h1>Appointments</h1>
-          {list.data && <p className="page-sub">{countLabel(list.data.total)}</p>}
+          {/* Always rendered, so the header keeps its height while the list loads. */}
+          <p className="page-sub">{list.data && countLabel(list.data.total)}</p>
         </div>
         <Link className="button" to="/appointments/new"><PlusIcon />Book appointment</Link>
       </div>

@@ -39,7 +39,7 @@ export function AppointmentDetailPage() {
     }
   }
 
-  if (loaded.loading && !loaded.data) return <SkeletonDetail sections={[5, 2]} />;
+  if (loaded.loading && !loaded.data) return <SkeletonDetail sections={[5, 2]} actions={0} />;
   if (loaded.error || !loaded.data) return <ErrorBanner message={loaded.error ?? 'Appointment not found'} />;
   const a = loaded.data;
   const scheduled = a.status === 'SCHEDULED';

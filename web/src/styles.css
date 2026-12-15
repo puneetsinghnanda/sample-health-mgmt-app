@@ -40,7 +40,9 @@ a { color: var(--accent); }
 .sidebar nav a:hover { background: #f1f4f8; color: #172033; }
 .sidebar nav a.active { background: #e6f2f1; color: #0f5f5c; font-weight: 600; }
 /* The content area scrolls on its own; list pages (.page-fill) fit it and scroll inside their table instead. */
-.shell-main { flex: 1 1 auto; min-width: 0; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; padding: 32px 40px; }
+/* scrollbar-gutter: the scrollbar's space is always kept, so content does not shift sideways when a tall page
+   (detail, form) brings the scrollbar in and a list page (fits the screen) takes it away. */
+.shell-main { flex: 1 1 auto; min-width: 0; min-height: 0; overflow-y: auto; scrollbar-gutter: stable; display: flex; flex-direction: column; padding: 32px 40px; }
 .shell-content { flex: 1 0 auto; display: flex; flex-direction: column; width: 100%; max-width: 1160px; margin: 0 auto; }
 .page-fill { flex: 1 1 0; min-height: 26rem; display: flex; flex-direction: column; }
 .page-fill > * { flex: none; }
@@ -54,7 +56,8 @@ a { color: var(--accent); }
   .shell-main { padding: 20px 16px; }
 }
 
-.page-head { display: flex; justify-content: space-between; align-items: flex-end; gap: 16px; flex-wrap: wrap; margin-bottom: 20px; }
+/* Top-aligned, so the title sits at the same height on every page (with or without a count line or 40px buttons). */
+.page-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; flex-wrap: wrap; margin-bottom: 20px; }
 .page-head h1 { margin: 0; }
 .page-head .actions { margin: 0; }
 h1 small { font-size: 15px; font-weight: 500; font-variant-numeric: tabular-nums; }
@@ -194,7 +197,7 @@ tr.flagged td, tbody tr.flagged:hover td { background: var(--warning-bg); }
 /* Dashboard */
 .dash { display: flex; flex-direction: column; gap: 28px; font-size: 14px; color: #172033; }
 .dash-head { align-items: flex-end; margin-bottom: 0; }
-.page-sub { margin: 4px 0 0; color: #5b6779; font-variant-numeric: tabular-nums; }
+.page-sub { min-height: 1.45em; margin: 4px 0 0; color: #5b6779; font-variant-numeric: tabular-nums; }
 .period { display: flex; align-items: center; gap: 10px; color: #5b6779; font-weight: 500; }
 .tile-groups { display: flex; flex-wrap: wrap; gap: 20px; }
 .tile-group { display: flex; flex-direction: column; gap: 10px; }
@@ -315,12 +318,15 @@ form.card > fieldset:last-of-type { margin-bottom: 16px; }
 .skel-visual { display: contents; }
 .skel-small { height: 10px; margin: 3px 0; }
 .skel-heading { height: 14px; margin: 3px 0; }
-.skel-title { height: 26px; margin: 0 0 20px; border-radius: 8px; }
-.page-head .skel-title { margin: 0; }
+/* Same outer height as the h1 it stands for (35px line + 20px gap), so the card below does not move when it loads. */
+.skel-title { height: 26px; margin: 5px 0 24px; border-radius: 8px; }
+.page-head .skel-title { margin: 5px 0 4px; }
 .skel-value { width: 56px; height: 28px; border-radius: 8px; }
 .skel-input { width: 100%; height: 40px; margin: 0; border-radius: 8px; }
 .skel-button { width: 96px; height: 40px; margin: 0; border-radius: 8px; }
-.skel-tile { pointer-events: none; }
+.skel-tile { pointer-events: none; min-height: 120px; }
+.tile-group > .skel-small { height: 11px; }
+div.form.card { max-width: 760px; }
 .skel-table td .skel, .card td .skel { min-width: 56px; }
 .skel-dash { display: flex; flex-direction: column; gap: 28px; }
 .skel-actions { margin: 8px 0 0; padding-top: 20px; border-top: 1px solid var(--line); }

@@ -39,11 +39,10 @@ export function PatientsPage() {
         <div>
           <h1>Patients</h1>
           {/* LIVE-1: every patient that matches the search, not only this page (total from the list response). */}
-          {list.data && (
-            <p className="page-sub" aria-live="polite">
-              {list.data.total === 1 ? '1 patient' : `${list.data.total.toLocaleString('en-IN')} patients`}
-            </p>
-          )}
+          {/* Always rendered, so the header keeps its height while the list loads. */}
+          <p className="page-sub" aria-live="polite">
+            {list.data && (list.data.total === 1 ? '1 patient' : `${list.data.total.toLocaleString('en-IN')} patients`)}
+          </p>
         </div>
         <Link className="button" to="/patients/new"><PlusIcon />Register patient</Link>
       </div>
