@@ -24,7 +24,7 @@ function Where() {
 
 describe('App shell (UX-9)', () => {
   it('UX-9: sidebar has the main and Admin links, the top bar has search, Register patient and Book appointment', async () => {
-    const shellFetch = vi.fn(async () => json({ totals: { appointmentsToday: 4 } }));
+    const shellFetch = vi.fn(async (_url: string) => json({ totals: { appointmentsToday: 4 } }));
     vi.stubGlobal('fetch', shellFetch);
     render(
       <MemoryRouter future={future}>
