@@ -4,6 +4,7 @@ import { api } from '../api/client';
 import { AppointmentTable } from '../components/AppointmentTable';
 import { ErrorBanner } from '../components/ErrorBanner';
 import { SkeletonDetail } from '../components/Loading';
+import { WeekCalendar } from '../components/WeekCalendar';
 import { StatusBadge } from '../components/StatusBadge';
 import { useAsync } from '../hooks/useAsync';
 import { useSettings } from '../hooks/useSettings';
@@ -136,6 +137,12 @@ export function DoctorDetailPage() {
                 </table>
               </div>
             </div>
+          </div>
+        )}
+
+        {d.status === 'ACTIVE' && (
+          <div className="card-section">
+            <WeekCalendar doctorId={d.id} date={date} />
           </div>
         )}
 

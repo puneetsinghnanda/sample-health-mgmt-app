@@ -133,6 +133,14 @@ export interface DaySchedule {
   appointments: AppointmentSummary[];
 }
 
+/** HMS-47: Monday to Sunday of the week that contains the requested date. */
+export interface WeekSchedule {
+  doctorId: number;
+  weekStart: string;
+  slotMinutes: number;
+  days: Array<{ date: string; slots: Slot[] }>;
+}
+
 export type Period = 'today' | '7d' | '30d';
 
 export interface Dashboard {

@@ -406,3 +406,10 @@ button.calendar-day:disabled { background: none; color: #c5ccd6; opacity: 1; tex
 @media (max-width: 760px) {
   .filter > .select, .filter > .date-picker { width: 100%; min-width: 0; }
 }
+
+/* HMS-47 week calendar */
+.week-calendar td.week-cell { text-align: center; }
+.week-calendar td.slot-free { background: #eaf6ee; }
+.week-calendar td.slot-booked { background: #f3f5f7; }
+.week-calendar td.slot-past { background: #f6f8fa; }
+.week-calendar td.week-unavailable { background: repeating-linear-gradient(45deg, #fafbfc, #fafbfc 6px, #f1f3f5 6px, #f1f3f5 12px); }
