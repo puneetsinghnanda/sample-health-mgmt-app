@@ -41,7 +41,7 @@ export function AppointmentsPage() {
   const today = todayIn(timeZone);
   const [params, setParams] = useSearchParams();
   // With no filter at all the list shows today; "Any date" is range=any.
-  const untouched = params.toString() === '';
+  const untouched = [...params.keys()].every((k) => k === 'selected');
   const anyDate = params.get('range') === 'any';
   const from = anyDate ? undefined : (params.get('from') ?? (untouched ? today : undefined));
   const to = anyDate ? undefined : (params.get('to') ?? (untouched ? today : undefined));
@@ -93,7 +93,7 @@ export function AppointmentsPage() {
   };
 
   const counts = list.data?.counts;
-  const multiDay = from !== to;
+  const multiDay = !(from && to && from === to);
   const filtered = Boolean(filters.doctorId || filters.patientId || filters.needsOutcome);
 
   return (
