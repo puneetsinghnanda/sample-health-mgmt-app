@@ -34,7 +34,7 @@ describe('DashboardPage (PRD §4.4)', () => {
       </MemoryRouter>,
     );
     const tile = await screen.findByRole('link', { name: /No-shows/ });
-    expect(tile.textContent).toBe('4No-shows');
+    expect(tile.textContent).toBe('No-shows4');
     expect(tile.getAttribute('href')).toBe('/appointments?status=NO_SHOW&from=2026-10-19&to=2026-10-19');
   });
 
@@ -49,9 +49,10 @@ describe('DashboardPage (PRD §4.4)', () => {
         <DashboardPage />
       </MemoryRouter>,
     );
-    await screen.findByRole('link', { name: /4\s*No-shows/ });
-    fireEvent.change(screen.getByRole('combobox'), { target: { value: '7d' } });
-    const tile = await screen.findByRole('link', { name: /11\s*No-shows/ });
+    await screen.findByRole('link', { name: /No-shows\s*4/ });
+    fireEvent.click(screen.getByRole('combobox', { name: 'Period' }));
+    fireEvent.click(screen.getByRole('option', { name: 'Last 7 days' }));
+    const tile = await screen.findByRole('link', { name: /No-shows\s*11/ });
     expect(tile.getAttribute('href')).toBe('/appointments?status=NO_SHOW&from=2026-10-13&to=2026-10-19');
   });
 
@@ -63,6 +64,6 @@ describe('DashboardPage (PRD §4.4)', () => {
         <DashboardPage />
       </MemoryRouter>,
     );
-    expect((await screen.findByRole('link', { name: /No-shows/ })).textContent).toBe('0No-shows');
+    expect((await screen.findByRole('link', { name: /No-shows/ })).textContent).toBe('No-shows0');
   });
 });

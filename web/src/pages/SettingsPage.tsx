@@ -12,9 +12,11 @@ export function SettingsPage() {
   return (
     <section>
       <h1>Departments &amp; specializations</h1>
-      <div className="columns">
-        <RefList kind="departments" title="Departments" />
-        <RefList kind="specializations" title="Specializations" />
+      <div className="card card-pad">
+        <div className="columns">
+          <RefList kind="departments" title="Departments" />
+          <RefList kind="specializations" title="Specializations" />
+        </div>
       </div>
     </section>
   );
@@ -42,40 +44,44 @@ function RefList({ kind, title }: { kind: Kind; title: string }) {
   };
 
   return (
-    <div>
+    <div className="ref-list">
       <h2>{title}</h2>
       {error && <ErrorBanner message={error} />}
-      <table>
-        <thead>
-          <tr>
-            <th scope="col">Name</th>
-            <th scope="col">Doctors</th>
-            <th scope="col">Status</th>
-            <th scope="col"><span className="sr-only">Actions</span></th>
-          </tr>
-        </thead>
-        <tbody>
-          {(list.data ?? []).map((e) => (
-            <tr key={e.id}>
-              <td>{e.name}</td>
-              <td>{e.doctorCount}</td>
-              <td><StatusBadge status={e.status} /></td>
-              <td className="row-actions">
-                <button type="button" className="link" onClick={() => rename(e)}>Rename</button>
-                <button type="button" className="link"
-                  onClick={() => void run(() => api.updateReference(kind, e.id, { status: e.status === 'ACTIVE' ? 'INACTIVE' : 'ACTIVE' }))}>
-                  {e.status === 'ACTIVE' ? 'Deactivate' : 'Activate'}
-                </button>
-                {e.doctorCount === 0 && (
-                  <button type="button" className="link" onClick={() => void run(() => api.deleteReference(kind, e.id))}>Delete</button>
-                )}
-              </td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
+      <div className="table-wrap">
+        <div className="table-scroll">
+          <table>
+            <thead>
+              <tr>
+                <th scope="col">Name</th>
+                <th scope="col" className="num">Doctors</th>
+                <th scope="col">Status</th>
+                <th scope="col"><span className="sr-only">Actions</span></th>
+              </tr>
+            </thead>
+            <tbody>
+              {(list.data ?? []).map((e) => (
+                <tr key={e.id}>
+                  <td>{e.name}</td>
+                  <td className="num">{e.doctorCount}</td>
+                  <td><StatusBadge status={e.status} /></td>
+                  <td className="row-actions">
+                    <button type="button" className="link" onClick={() => rename(e)}>Rename</button>
+                    <button type="button" className="link"
+                      onClick={() => void run(() => api.updateReference(kind, e.id, { status: e.status === 'ACTIVE' ? 'INACTIVE' : 'ACTIVE' }))}>
+                      {e.status === 'ACTIVE' ? 'Deactivate' : 'Activate'}
+                    </button>
+                    {e.doctorCount === 0 && (
+                      <button type="button" className="link" onClick={() => void run(() => api.deleteReference(kind, e.id))}>Delete</button>
+                    )}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </div>
       <form className="inline" onSubmit={(ev) => { ev.preventDefault(); if (name.trim()) void run(async () => { await api.createReference(kind, name.trim()); setName(''); }); }}>
-        <input aria-label={`New ${title.toLowerCase().replace(/s$/, '')} name`} value={name} maxLength={60} onChange={(ev) => setName(ev.target.value)} />
+        <input placeholder={`New ${title.toLowerCase().replace(/s$/, '')}`} aria-label={`New ${title.toLowerCase().replace(/s$/, '')} name`} value={name} maxLength={60} onChange={(ev) => setName(ev.target.value)} />
         <button type="submit">Add</button>
       </form>
     </div>

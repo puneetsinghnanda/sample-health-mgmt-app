@@ -3,11 +3,12 @@ import { useNavigate, useSearchParams } from 'react-router-dom';
 import { api, ApiError } from '../api/client';
 import { ErrorBanner } from '../components/ErrorBanner';
 import { Field } from '../components/Field';
-import { Picker } from '../components/Picker';
+import { ErrorIcon, Picker } from '../components/Picker';
 import { SlotPicker } from '../components/SlotPicker';
 import { useAsync } from '../hooks/useAsync';
 import { useSettings } from '../hooks/useSettings';
 import { todayIn } from '../lib/format';
+import { DatePicker, longDate } from '../components/DatePicker';
 
 const numberOrUndefined = (v: string | null) => (v ? Number(v) : undefined);
 
@@ -63,56 +64,73 @@ export function BookAppointmentPage() {
     }
   }
 
+  const doctorName = labels.doctor.split(' (')[0];
+
   return (
     <section>
       <h1>Book appointment</h1>
       {error && <ErrorBanner message={error} />}
-      <form className="form" onSubmit={submit} noValidate>
-        <Picker
-          label="Doctor"
-          value={doctorId}
-          selectedLabel={labels.doctor}
-          error={fields.doctorId}
-          search={async (q) =>
-            (await api.doctors({ q, status: 'ACTIVE' })).items.map((d) => ({ id: d.id, label: `${d.fullName} (${d.code}) · ${d.specialization.name}` }))
-          }
-          onChange={(id, label) => {
-            setDoctorId(id);
-            setLabels((l) => ({ ...l, doctor: label }));
-            setStart(undefined);
-          }}
-        />
-        <Picker
-          label="Patient"
-          value={patientId}
-          selectedLabel={labels.patient}
-          error={fields.patientId}
-          search={async (q) =>
-            (await api.patients({ q, status: 'ACTIVE' })).items.map((p) => ({ id: p.id, label: `${p.fullName} (${p.code})` }))
-          }
-          onChange={(id, label) => {
-            setPatientId(id);
-            setLabels((l) => ({ ...l, patient: label }));
-          }}
-        />
-        <Field label="Date" required>
-          <input type="date" value={date} min={todayIn(timeZone)} onChange={(e) => { if (e.target.value) { setDate(e.target.value); setStart(undefined); } }} />
-        </Field>
-        <fieldset>
-          <legend>Time</legend>
-          {!doctorId && <p className="muted">Choose a doctor to see free slots.</p>}
-          {day.error && <ErrorBanner message={day.error} />}
-          {day.data && <SlotPicker slots={day.data.slots} selected={start} onSelect={setStart} />}
-          {fields.startsAt && <small className="field-error">{fields.startsAt}</small>}
-        </fieldset>
-        <Field label="Reason for visit" error={fields.reason}>
-          <input value={reason} maxLength={300} onChange={(e) => setReason(e.target.value)} />
-        </Field>
-        <div className="actions">
-          <button type="submit" disabled={saving}>{saving ? 'Booking…' : 'Book'}</button>
+      <form className="form card book-form" onSubmit={submit} noValidate>
+        <div className="card-section">
+          <h2>Doctor and patient</h2>
+          <Picker
+            label="Doctor"
+            value={doctorId}
+            selectedLabel={labels.doctor}
+            error={fields.doctorId}
+            search={async (q) =>
+              (await api.doctors({ q, status: 'ACTIVE' })).items.map((d) => ({ id: d.id, label: `${d.fullName} (${d.code}) · ${d.specialization.name}` }))
+            }
+            onChange={(id, label) => {
+              setDoctorId(id);
+              setLabels((l) => ({ ...l, doctor: label }));
+              setStart(undefined);
+            }}
+          />
+          <Picker
+            label="Patient"
+            hint="Search by name or patient code, for example P-000200"
+            value={patientId}
+            selectedLabel={labels.patient}
+            error={fields.patientId}
+            search={async (q) =>
+              (await api.patients({ q, status: 'ACTIVE' })).items.map((p) => ({ id: p.id, label: `${p.fullName} (${p.code})` }))
+            }
+            onChange={(id, label) => {
+              setPatientId(id);
+              setLabels((l) => ({ ...l, patient: label }));
+            }}
+          />
+        </div>
+        <div className="card-section">
+          <h2>Date and time</h2>
+          <Field label="Date">
+            <DatePicker value={date} min={todayIn(timeZone)} onChange={(v) => { if (v) { setDate(v); setStart(undefined); } }} />
+          </Field>
+          <fieldset className="time-field">
+            <legend>Time</legend>
+            {doctorId ? (
+              doctorName && <p className="field-hint">Free slots for {doctorName} on {longDate(date)}</p>
+            ) : (
+              <p className="field-hint">Choose a doctor to see free slots.</p>
+            )}
+            {day.error && <ErrorBanner message={day.error} />}
+            {day.data && <SlotPicker slots={day.data.slots} selected={start} onSelect={setStart} />}
+            {fields.startsAt && <small className="field-error with-icon"><ErrorIcon />{fields.startsAt}</small>}
+          </fieldset>
+        </div>
+        <div className="card-section">
+          <h2>Visit details</h2>
+          <Field label="Reason for visit" optional error={fields.reason}>
+            <textarea rows={3} value={reason} maxLength={300} placeholder="For example: follow-up on blood pressure" onChange={(e) => setReason(e.target.value)} />
+          </Field>
+        </div>
+        <div className="card-section form-actions">
           <button type="button" className="secondary" onClick={() => navigate(-1)}>Cancel</button>
+          <button type="submit" disabled={saving}>{saving ? 'Booking…' : 'Book appointment'}</button>
         </div>
       </form>
     </section>
   );
 }
+

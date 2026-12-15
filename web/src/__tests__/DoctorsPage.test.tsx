@@ -62,10 +62,10 @@ describe('DoctorsPage Today column (HMS-6)', () => {
     expect(link.getAttribute('href')).toBe(`/appointments?doctorId=1&from=${today}&to=${today}`);
   });
 
-  it('HMS-6 REQ-5: a doctor with no appointments today shows 0, still linked', async () => {
+  it('HMS-6 REQ-5: a doctor with no appointments today shows 0 as plain text, not a link', async () => {
     renderPage();
-    const link = within(await todayCell('Test Doctor 002')).getByRole('link');
-    expect(link.textContent).toBe('0');
-    expect(link.getAttribute('href')).toContain('doctorId=2');
+    const cell = await todayCell('Test Doctor 002');
+    expect(cell.textContent).toBe('0');
+    expect(within(cell).queryByRole('link')).toBeNull();
   });
 });
