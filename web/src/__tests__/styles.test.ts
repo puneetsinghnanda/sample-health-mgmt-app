@@ -266,6 +266,8 @@ describe('HMS-49 polish', () => {
     expect(small).toContain('min-height: 24px');
     expect(small).toContain('min-width: 24px');
     expect(rule('.picker-option')).toContain('min-height: var(--control-h)');
+    // the scrolling option list clips an outside ring, so the option's ring is drawn inside
+    expect(rule('.picker-option:focus-visible')).toContain('outline-offset: -3px');
     expect(parseInt(t['--control-h']!, 10)).toBeGreaterThanOrEqual(24);
     // sidebar links and buttons are padded by at least the 8 px token on each side of the text
     expect(rule('.nav a')).toContain('padding: var(--sp-2) var(--sp-3)');

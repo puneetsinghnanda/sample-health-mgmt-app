@@ -188,6 +188,8 @@ tbody tr.flagged:hover td { background: var(--warning-bg); }
 .picker-option { display: block; width: 100%; min-height: var(--control-h); padding: var(--sp-2) var(--sp-3); text-align: left;
   background: var(--surface); color: var(--text); border: none; }
 .picker-option:hover { background: var(--accent-tint); }
+/* .picker-results scrolls, so an outside ring would be clipped: draw it inside the option. */
+.picker-option:focus-visible { outline-offset: -3px; }
 
 /* HMS-49 REQ-20: small text buttons and table links still give a 24 px target. */
 button.link, td a { display: inline-block; min-height: 24px; min-width: 24px; line-height: 24px; }

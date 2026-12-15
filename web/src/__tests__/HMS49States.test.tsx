@@ -27,7 +27,8 @@ function expectSkeleton(container: HTMLElement) {
   expect(container.querySelectorAll('.skeleton-row').length).toBeGreaterThan(0);
   const text = screen.getByText('Loading…');
   expect(text.classList.contains('sr-only')).toBe(true);
-  expect(text.getAttribute('aria-live')).toBe('polite');
+  expect(text.getAttribute('role')).toBe('status');
+  expect(text.closest('[aria-busy="true"]')).toBeNull();
   expect(container.querySelector('p.muted')?.textContent ?? '').not.toContain('Loading…');
 }
 
