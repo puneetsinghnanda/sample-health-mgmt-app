@@ -5,7 +5,7 @@ import type { AvailabilityBlock, DoctorDetail, RefEntry } from '../api/types';
 import { AvailabilityEditor } from '../components/AvailabilityEditor';
 import { ErrorBanner } from '../components/ErrorBanner';
 import { Field } from '../components/Field';
-import { Loading } from '../components/Loading';
+import { SkeletonForm } from '../components/Loading';
 import { useAsync } from '../hooks/useAsync';
 import { toPaise } from '../lib/format';
 
@@ -88,7 +88,7 @@ export function DoctorFormPage() {
     }
   }
 
-  if (editing && existing.loading) return <Loading />;
+  if (editing && existing.loading) return <SkeletonForm fields={7} />;
   if (existing.error) return <ErrorBanner message={existing.error} />;
   const [departments, specializations] = refs.data ?? [];
 

@@ -4,7 +4,7 @@ import { api, query } from '../api/client';
 import type { Period } from '../api/types';
 import { AppointmentTable } from '../components/AppointmentTable';
 import { ErrorBanner } from '../components/ErrorBanner';
-import { Loading } from '../components/Loading';
+import { SkeletonDashboard } from '../components/Loading';
 import { useAsync } from '../hooks/useAsync';
 
 const PERIODS: Array<{ value: Period; label: string }> = [
@@ -44,7 +44,7 @@ export function DashboardPage() {
         </label>
       </div>
       {error && <ErrorBanner message={error} />}
-      {loading && !data && <Loading />}
+      {loading && !data && <SkeletonDashboard columns={['Appointment', 'When', 'Doctor', 'Patient', 'Status']} />}
       {data && (
         <>
           <div className="tile-groups">

@@ -299,3 +299,23 @@ form.card > .actions { margin: 8px 0 0; padding-top: 20px; border-top: 1px solid
 form.card > fieldset:last-of-type { margin-bottom: 16px; }
 .field > input:not([type='date']):not([type='time']), .field > select { width: 100%; }
 .field > input[type='date'] { max-width: 220px; }
+
+/* Skeleton loaders: grey bars in the shape of the content being loaded, with a soft shimmer (none under reduced motion). */
+.skel { display: block; height: 12px; margin: 4px 0; max-width: 100%; border-radius: 6px;
+  background: linear-gradient(90deg, #eef1f5 25%, #f7f9fb 40%, #eef1f5 55%) #eef1f5; background-size: 300% 100%;
+  animation: skel-shimmer 1.6s ease-in-out infinite; }
+@keyframes skel-shimmer { from { background-position: 100% 0; } to { background-position: 0 0; } }
+@media (prefers-reduced-motion: reduce) { .skel { animation: none; background: #eef1f5; } }
+.skel-visual { display: contents; }
+.skel-small { height: 10px; margin: 3px 0; }
+.skel-heading { height: 14px; margin: 3px 0; }
+.skel-title { height: 26px; margin: 0 0 20px; border-radius: 8px; }
+.page-head .skel-title { margin: 0; }
+.skel-value { width: 56px; height: 28px; border-radius: 8px; }
+.skel-input { width: 100%; height: 40px; margin: 0; border-radius: 8px; }
+.skel-button { width: 96px; height: 40px; margin: 0; border-radius: 8px; }
+.skel-tile { pointer-events: none; }
+.skel-table td .skel, .card td .skel { min-width: 56px; }
+.skel-dash { display: flex; flex-direction: column; gap: 28px; }
+.skel-actions { margin: 8px 0 0; padding-top: 20px; border-top: 1px solid var(--line); }
+.page-fill > .card .skel-table { flex: 0 1 auto; }

@@ -2,7 +2,7 @@ import { Link, useSearchParams } from 'react-router-dom';
 import { api } from '../api/client';
 import { AppointmentTable } from '../components/AppointmentTable';
 import { ErrorBanner } from '../components/ErrorBanner';
-import { Loading } from '../components/Loading';
+import { SkeletonTable } from '../components/Loading';
 import { PlusIcon } from '../components/PlusIcon';
 import { Pagination } from '../components/Pagination';
 import { useAsync } from '../hooks/useAsync';
@@ -51,7 +51,7 @@ export function AppointmentsPage() {
         </form>
         <div className="card-body">
           {list.error && <ErrorBanner message={list.error} />}
-          {list.loading && !list.data && <Loading />}
+          {list.loading && !list.data && <SkeletonTable columns={['Appointment', 'When', 'Doctor', 'Patient', 'Status']} />}
           {list.data && (
             <>
               <AppointmentTable items={list.data.items} />

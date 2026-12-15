@@ -1,7 +1,7 @@
 import { Link, useSearchParams } from 'react-router-dom';
 import { api } from '../api/client';
 import { ErrorBanner } from '../components/ErrorBanner';
-import { Loading } from '../components/Loading';
+import { SkeletonTable } from '../components/Loading';
 import { Pagination } from '../components/Pagination';
 import { PlusIcon } from '../components/PlusIcon';
 import { StatusBadge } from '../components/StatusBadge';
@@ -64,7 +64,7 @@ export function PatientsPage() {
         </form>
         <div className="card-body">
           {list.error && <ErrorBanner message={list.error} />}
-          {list.loading && !list.data && <Loading />}
+          {list.loading && !list.data && <SkeletonTable columns={['Code', 'Name', 'Age', 'Gender', 'Phone', 'Status', 'Next appointment']} />}
           {list.data && (
             <>
               <div className="table-wrap">

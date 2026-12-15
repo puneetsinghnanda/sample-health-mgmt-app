@@ -3,7 +3,7 @@ import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { api } from '../api/client';
 import { AppointmentTable } from '../components/AppointmentTable';
 import { ErrorBanner } from '../components/ErrorBanner';
-import { Loading } from '../components/Loading';
+import { SkeletonDetail } from '../components/Loading';
 import { StatusBadge } from '../components/StatusBadge';
 import { useAsync } from '../hooks/useAsync';
 import { useSettings } from '../hooks/useSettings';
@@ -47,7 +47,7 @@ export function DoctorDetailPage() {
     }
   }
 
-  if (doctor.loading && !doctor.data) return <Loading />;
+  if (doctor.loading && !doctor.data) return <SkeletonDetail sections={[6, 3]} />;
   if (doctor.error || !doctor.data) return <ErrorBanner message={doctor.error ?? 'Doctor not found'} />;
   const d = doctor.data;
 

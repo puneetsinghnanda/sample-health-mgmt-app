@@ -5,7 +5,7 @@ import type { PatientDetail } from '../api/types';
 import { ErrorBanner } from '../components/ErrorBanner';
 import { Field } from '../components/Field';
 import { ListInput } from '../components/ListInput';
-import { Loading } from '../components/Loading';
+import { SkeletonForm } from '../components/Loading';
 import { useAsync } from '../hooks/useAsync';
 import { GENDER_LABEL } from '../lib/format';
 
@@ -93,7 +93,7 @@ export function PatientFormPage() {
     void save(false);
   }
 
-  if (editing && existing.loading) return <Loading />;
+  if (editing && existing.loading) return <SkeletonForm fields={7} />;
   if (existing.error) return <ErrorBanner message={existing.error} />;
 
   return (

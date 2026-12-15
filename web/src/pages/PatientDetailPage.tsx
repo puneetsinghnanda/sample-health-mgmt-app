@@ -3,7 +3,7 @@ import { Link, useNavigate, useParams } from 'react-router-dom';
 import { api } from '../api/client';
 import { AppointmentTable } from '../components/AppointmentTable';
 import { ErrorBanner } from '../components/ErrorBanner';
-import { Loading } from '../components/Loading';
+import { SkeletonDetail } from '../components/Loading';
 import { StatusBadge } from '../components/StatusBadge';
 import { useAsync } from '../hooks/useAsync';
 import { GENDER_LABEL } from '../lib/format';
@@ -27,7 +27,7 @@ export function PatientDetailPage() {
     }
   }
 
-  if (patient.loading && !patient.data) return <Loading />;
+  if (patient.loading && !patient.data) return <SkeletonDetail sections={[6, 5]} />;
   if (patient.error || !patient.data) return <ErrorBanner message={patient.error ?? 'Patient not found'} />;
   const p = patient.data;
   const h = p.medicalHistory;

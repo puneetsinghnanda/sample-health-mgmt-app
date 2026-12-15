@@ -3,7 +3,7 @@ import { Link, useParams } from 'react-router-dom';
 import { api } from '../api/client';
 import type { AppointmentDetail } from '../api/types';
 import { ErrorBanner } from '../components/ErrorBanner';
-import { Loading } from '../components/Loading';
+import { SkeletonDetail } from '../components/Loading';
 import { SlotPicker } from '../components/SlotPicker';
 import { StatusBadge } from '../components/StatusBadge';
 import { useAsync } from '../hooks/useAsync';
@@ -38,7 +38,7 @@ export function AppointmentDetailPage() {
     }
   }
 
-  if (loaded.loading && !loaded.data) return <Loading />;
+  if (loaded.loading && !loaded.data) return <SkeletonDetail sections={[5, 2]} />;
   if (loaded.error || !loaded.data) return <ErrorBanner message={loaded.error ?? 'Appointment not found'} />;
   const a = loaded.data;
   const scheduled = a.status === 'SCHEDULED';
