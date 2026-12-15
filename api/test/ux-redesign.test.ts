@@ -72,6 +72,8 @@ describe.skipIf(!pgAvailable())('UX redesign API', () => {
     expect((await request(app).get('/api/dashboard/schedule?date=nope')).status).toBe(400);
     expect((await request(app).get('/api/dashboard/schedule?limit=0')).status).toBe(400);
     expect((await request(app).get('/api/dashboard/schedule?limit=1')).body.doctors).toHaveLength(1);
+    expect((await request(app).get('/api/dashboard/schedule?limit=1e1')).status).toBe(400);
+    expect((await request(app).get('/api/doctors/1/availability-days?days=1e1')).status).toBe(400);
   });
 
   it('UX-3: needs attention lists past Scheduled appointments, Inactive doctors with bookings and bookings outside new hours', async () => {
@@ -83,6 +85,8 @@ describe.skipIf(!pgAvailable())('UX redesign API', () => {
     // Doctor 2 goes Inactive while holding a future booking.
     await book(app, 2, 1, '2026-10-26', '09:00');
     await request(app).patch('/api/doctors/2').send({ status: 'INACTIVE' });
+    // A booking that ends exactly when the new hours end (11:30-12:00) still fits and is not flagged.
+    await book(app, 1, 2, TUESDAY, '11:30');
     // Doctor 1's hours change to 10:00-12:00; the Tuesday 09:00 booking no longer fits.
     clock = new Date(at(MONDAY, '10:45'));
     const put = await request(app).put('/api/doctors/1/availability')
@@ -104,7 +108,7 @@ describe.skipIf(!pgAvailable())('UX redesign API', () => {
   it('UX-5: the appointment list carries a count per status for the same filters, ignoring the status filter', async () => {
     clock = new Date(at(MONDAY, '10:45'));
     const all = (await request(app).get('/api/appointments')).body;
-    expect(all.counts).toEqual({ ALL: 6, SCHEDULED: 5, COMPLETED: 1, CANCELLED: 0, NO_SHOW: 0 });
+    expect(all.counts).toEqual({ ALL: 7, SCHEDULED: 6, COMPLETED: 1, CANCELLED: 0, NO_SHOW: 0 });
     const mondayScheduled = (await request(app).get(`/api/appointments?from=${MONDAY}&to=${MONDAY}&status=SCHEDULED`)).body;
     expect(mondayScheduled.total).toBe(2);
     expect(mondayScheduled.counts).toMatchObject({ ALL: 3, SCHEDULED: 2, COMPLETED: 1 });
@@ -113,6 +117,9 @@ describe.skipIf(!pgAvailable())('UX redesign API', () => {
   it('UX-5: needsOutcome=true lists Scheduled appointments whose start has passed', async () => {
     const res = (await request(app).get('/api/appointments?needsOutcome=true')).body;
     expect(res.items.map((a: { id: number }) => a.id)).toEqual([5, a2]);
+    // The chip counts follow the same filter as the list.
+    expect(res.counts).toEqual({ ALL: 2, SCHEDULED: 2, COMPLETED: 0, CANCELLED: 0, NO_SHOW: 0 });
+    expect(res.counts.ALL).toBe(res.total);
     expect((await request(app).get('/api/appointments?needsOutcome=maybe')).status).toBe(400);
   });
 

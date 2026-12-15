@@ -174,7 +174,7 @@ export class DoctorService {
     const f = new Fields(query);
     const from = f.day('from');
     const rawDays = query.days === undefined || query.days === '' ? 7 : Number(query.days);
-    if (!Number.isInteger(rawDays) || rawDays < 1 || rawDays > 31) f.fail('days', 'must be a whole number from 1 to 31');
+    if (!(query.days === undefined || query.days === '' || /^\d+$/.test(String(query.days))) || !Number.isInteger(rawDays) || rawDays < 1 || rawDays > 31) f.fail('days', 'must be a whole number from 1 to 31');
     const count = rawDays;
     f.done();
     const repo = new DoctorRepo(this.db);

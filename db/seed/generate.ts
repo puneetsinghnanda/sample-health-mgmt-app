@@ -172,6 +172,16 @@ export function generateSeed(seed: number = DEFAULT_SEED, anchor: Date = new Dat
       }
     }
   }
+  // A patient is never registered after their first booking: clamp (no random draw, so output stays deterministic).
+  const firstBooked = new Map<number, number>();
+  for (const a of appointments) {
+    const t = Date.parse(a.bookedAt);
+    if (t < (firstBooked.get(a.patientId) ?? Infinity)) firstBooked.set(a.patientId, t);
+  }
+  for (const pt of patients) {
+    const first = firstBooked.get(pt.id);
+    if (first !== undefined && Date.parse(pt.registeredAt) >= first) pt.registeredAt = new Date(first - 3_600_000).toISOString();
+  }
   return { departments, specializations, doctors, patients, appointments };
 }
 

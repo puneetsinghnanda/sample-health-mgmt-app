@@ -202,12 +202,14 @@ export class DashboardService {
       `SELECT d.id, d.full_name, count(*) AS n, d.availability_changed_at AS changed
          FROM appointment a JOIN doctor d ON d.id = a.doctor_id
         WHERE d.status = 'ACTIVE' AND a.status = 'SCHEDULED' AND a.starts_at > $1
-          AND NOT EXISTS (
-            SELECT 1 FROM availability_block b
-             WHERE b.doctor_id = a.doctor_id
-               AND b.weekday = extract(isodow FROM a.starts_at AT TIME ZONE $2::text)
-               AND b.start_time <= (a.starts_at AT TIME ZONE $2::text)::time
-               AND b.end_time >= (a.ends_at AT TIME ZONE $2::text)::time)
+          AND NOT (
+            (a.starts_at AT TIME ZONE $2::text)::date = ((a.ends_at - interval '1 minute') AT TIME ZONE $2::text)::date
+            AND EXISTS (
+              SELECT 1 FROM availability_block b
+               WHERE b.doctor_id = a.doctor_id
+                 AND b.weekday = extract(isodow FROM a.starts_at AT TIME ZONE $2::text)
+                 AND b.start_time <= (a.starts_at AT TIME ZONE $2::text)::time
+                 AND b.end_time > ((a.ends_at - interval '1 minute') AT TIME ZONE $2::text)::time))
         GROUP BY d.id, d.full_name, d.availability_changed_at ORDER BY count(*) DESC, lower(d.full_name) LIMIT 3`,
       [now, tz],
     );
@@ -222,7 +224,7 @@ export class DashboardService {
     const f = new Fields(query);
     const dateParam = f.day('date');
     const rawLimit = query.limit === undefined || query.limit === '' ? 10 : Number(query.limit);
-    if (!Number.isInteger(rawLimit) || rawLimit < 1 || rawLimit > 50) f.fail('limit', 'must be a whole number from 1 to 50');
+    if (!(query.limit === undefined || query.limit === '' || /^\d+$/.test(String(query.limit))) || !Number.isInteger(rawLimit) || rawLimit < 1 || rawLimit > 50) f.fail('limit', 'must be a whole number from 1 to 50');
     f.done();
     const tz = this.config.timeZone;
     const now = this.clock();

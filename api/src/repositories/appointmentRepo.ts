@@ -76,6 +76,10 @@ export class AppointmentRepo {
     if (f.patientId !== undefined) add('a.patient_id = ?', f.patientId);
     if (f.from !== undefined) add('a.starts_at >= ?', f.from);
     if (f.to !== undefined) add('a.starts_at < ?', f.to);
+    if (f.needsOutcomeBefore !== undefined) {
+      where.push(`a.status = 'SCHEDULED'`);
+      add('a.starts_at <= ?', f.needsOutcomeBefore);
+    }
     // UX-5: the status chips' counts use every filter except the status itself.
     const countClause = where.length ? `WHERE ${where.join(' AND ')}` : '';
     const countRows = (
@@ -88,10 +92,6 @@ export class AppointmentRepo {
       counts.ALL += Number(r.n);
     }
     if (f.status !== undefined) add('a.status = ?', f.status);
-    if (f.needsOutcomeBefore !== undefined) {
-      where.push(`a.status = 'SCHEDULED'`);
-      add('a.starts_at <= ?', f.needsOutcomeBefore);
-    }
     const clause = where.length ? `WHERE ${where.join(' AND ')}` : '';
     const total = Number(
       (await this.db.query<{ n: string }>(`SELECT count(*) AS n FROM appointment a ${clause}`, params)).rows[0]?.n ?? 0,

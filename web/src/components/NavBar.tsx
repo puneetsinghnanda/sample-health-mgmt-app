@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { NavLink, useLocation } from 'react-router-dom';
+import { NavLink } from 'react-router-dom';
 import { api } from '../api/client';
 import { useAsync } from '../hooks/useAsync';
 import { useSettings } from '../hooks/useSettings';
@@ -23,13 +23,12 @@ function zoneLabel(timeZone: string): string {
   }
 }
 
-/** UX-9: the dark sidebar. The Appointments badge is today's appointments (any status except Cancelled, as DSH-3). */
+/** UX-9: the dark sidebar. The Appointments badge is today's appointments (DSH-3), taken from the dashboard totals once a day. */
 export function NavBar() {
   const { timeZone } = useSettings();
   const today = todayIn(timeZone);
-  const { pathname } = useLocation();
-  const count = useAsync(() => api.appointments({ from: today, to: today }), `${today}:${pathname}`);
-  const todayCount = count.data ? count.data.counts.ALL - count.data.counts.CANCELLED : undefined;
+  const count = useAsync(() => api.dashboard('today'), today);
+  const todayCount = count.data?.totals.appointmentsToday;
   return (
     <header className="sidebar">
       <div className="brand">

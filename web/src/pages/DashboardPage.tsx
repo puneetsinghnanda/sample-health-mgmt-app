@@ -183,7 +183,7 @@ function Outcomes({ data, period, onPeriod }: { data: Dashboard; period: Period;
   );
 }
 
-function attentionRow(item: AttentionItem): { key: string; icon: ReactNode; title: string; detail: string; to: string } {
+function attentionRow(item: AttentionItem, timeZone: string): { key: string; icon: ReactNode; title: string; detail: string; to: string } {
   const svg = (children: ReactNode) => (
     <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#B54708" strokeWidth="2">{children}</svg>
   );
@@ -207,7 +207,7 @@ function attentionRow(item: AttentionItem): { key: string; icon: ReactNode; titl
       to: `/appointments?doctorId=${item.doctorId}&status=SCHEDULED`,
     };
   }
-  const changed = item.changedAt ? new Date(item.changedAt).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }) : null;
+  const changed = item.changedAt ? new Date(item.changedAt).toLocaleDateString('en-GB', { timeZone, day: 'numeric', month: 'short' }) : null;
   return {
     key: `outside-${item.doctorId}`,
     icon: svg(<><rect x="3" y="5" width="18" height="16" rx="2" /><path d="M3 10h18M12 14v3" /></>),
@@ -218,6 +218,7 @@ function attentionRow(item: AttentionItem): { key: string; icon: ReactNode; titl
 }
 
 function Attention({ items }: { items: AttentionItem[] }) {
+  const { timeZone } = useSettings();
   return (
     <section className="card attention" aria-labelledby="att">
       <div className="attention-head">
@@ -228,7 +229,7 @@ function Attention({ items }: { items: AttentionItem[] }) {
         <p className="empty-note">Nothing needs attention right now.</p>
       ) : (
         items.map((i) => {
-          const r = attentionRow(i);
+          const r = attentionRow(i, timeZone);
           return (
             <Link key={r.key} className="att-item" to={r.to}>
               {r.icon}

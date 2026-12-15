@@ -1,6 +1,6 @@
 import type { AppConfig } from '../config';
 import type { Database } from '../db';
-import { idFromCode } from '../lib/codes';
+import { formatCode, idFromCode } from '../lib/codes';
 import { localDay } from '../lib/time';
 import { Fields } from '../lib/validate';
 import { AppointmentRepo } from '../repositories/appointmentRepo';
@@ -45,7 +45,7 @@ export class SearchService {
       patients: patients.items.map((p) => ({ id: p.id, code: p.code, fullName: p.fullName, age: p.age, gender: p.gender, status: p.status })),
       doctors: doctors.items.map((d) => ({ id: d.id, code: d.code, fullName: d.fullName, specialization: d.specialization.name, status: d.status })),
       appointments: appt
-        ? [{ id: appt.id, code: `A-${String(appt.id).padStart(6, '0')}`, patientName: appt.patient_name, doctorName: appt.doctor_name,
+        ? [{ id: appt.id, code: formatCode('A', appt.id), patientName: appt.patient_name, doctorName: appt.doctor_name,
             startsAt: appt.starts_at.toISOString(), status: appt.status }]
         : [],
     };

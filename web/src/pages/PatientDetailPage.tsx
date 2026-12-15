@@ -47,7 +47,8 @@ export function PatientDetailPage() {
   const p = patient.data;
   const h = p.medicalHistory;
   const now = Date.now();
-  const upcoming = p.appointments.filter((a) => a.status === 'SCHEDULED' && Date.parse(a.startsAt) >= now)
+  // PAT-3: split by time, so a future Cancelled appointment is shown in Upcoming with its badge.
+  const upcoming = p.appointments.filter((a) => Date.parse(a.startsAt) >= now)
     .sort((a, b) => a.startsAt.localeCompare(b.startsAt));
   const upcomingIds = new Set(upcoming.map((a) => a.id));
   const past = p.appointments.filter((a) => !upcomingIds.has(a.id));
@@ -162,7 +163,7 @@ function UpcomingCard({ a, timeZone }: { a: AppointmentSummary; timeZone: string
         <span className="sub">{a.doctor.fullName} · {a.doctor.specialization} · <span className="mono">{a.code}</span></span>
       </div>
       <StatusBadge status={a.status} />
-      <Link className="button secondary small" to={`/appointments/${a.id}`}>Reschedule</Link>
+      <Link className="button secondary small" to={`/appointments/${a.id}`}>{a.status === 'SCHEDULED' ? 'Reschedule' : 'View'}</Link>
     </div>
   );
 }

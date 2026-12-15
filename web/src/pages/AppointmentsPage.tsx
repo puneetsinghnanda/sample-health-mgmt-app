@@ -143,6 +143,7 @@ export function AppointmentsPage() {
             const on = (filters.status ?? '') === c.value;
             return (
               <button key={c.label} type="button" className={`chip${on ? ' on' : ''}`} aria-pressed={on}
+                disabled={Boolean(filters.needsOutcome)}
                 onClick={() => set({ status: c.value || undefined })}>
                 {c.label}<span>{counts ? counts[c.count].toLocaleString('en-IN') : '–'}</span>
               </button>

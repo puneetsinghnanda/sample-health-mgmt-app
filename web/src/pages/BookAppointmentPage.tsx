@@ -201,6 +201,7 @@ export function BookAppointmentPage() {
             <label className="reason">
               <span>Reason for visit <span className="label-optional">(optional)</span></span>
               <textarea rows={2} value={reason} maxLength={300} placeholder="e.g. Follow-up after ECG" onChange={(e) => setReason(e.target.value)} />
+              {fields.reason && <small className="field-error">{fields.reason}</small>}
             </label>
           </section>
         </div>
