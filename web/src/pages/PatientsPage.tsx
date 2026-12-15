@@ -59,7 +59,7 @@ export function PatientsPage() {
               <tr>
                 <th scope="col">Code</th>
                 <th scope="col">Name</th>
-                <th scope="col">Age</th>
+                <th scope="col" className="num">Age</th>
                 <th scope="col">Gender</th>
                 <th scope="col">Phone</th>
                 <th scope="col">Status</th>
@@ -71,7 +71,7 @@ export function PatientsPage() {
                 <tr key={p.id}>
                   <td>{p.code}</td>
                   <td><Link to={`/patients/${p.id}`}>{p.fullName}</Link></td>
-                  <td>{p.age}</td>
+                  <td className="num">{p.age}</td>
                   <td>{GENDER_LABEL[p.gender] ?? p.gender}</td>
                   <td>{p.phone}</td>
                   <td><StatusBadge status={p.status} /></td>
@@ -80,7 +80,7 @@ export function PatientsPage() {
                       <Link to={`/appointments/${p.next_appointment.id}`}>
                         {startsAt(p.next_appointment.starts_at, timeZone)} · {p.next_appointment.doctor_name}
                       </Link>
-                    ) : '-'}
+                    ) : <span className="muted">—</span>}
                   </td>
                 </tr>
               ))}

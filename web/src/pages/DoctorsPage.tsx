@@ -69,9 +69,9 @@ export function DoctorsPage() {
                 <th scope="col">Name</th>
                 <th scope="col">Specialization</th>
                 <th scope="col">Department</th>
-                <th scope="col">Fee</th>
+                <th scope="col" className="num">Fee</th>
                 <th scope="col">Status</th>
-                <th scope="col">Today</th>
+                <th scope="col" className="num">Today</th>
               </tr>
             </thead>
             <tbody>
@@ -81,9 +81,9 @@ export function DoctorsPage() {
                   <td><Link to={`/doctors/${d.id}`}>{d.fullName}</Link></td>
                   <td>{d.specialization.name}</td>
                   <td>{d.department.name}</td>
-                  <td>{rupees(d.feePaise)}</td>
+                  <td className="num">{rupees(d.feePaise)}</td>
                   <td><StatusBadge status={d.status} /></td>
-                  <td><Link to={`/appointments${query({ doctorId: d.id, from: today, to: today })}`}>{d.today_count}</Link></td>
+                  <td className="num"><Link to={`/appointments${query({ doctorId: d.id, from: today, to: today })}`}>{d.today_count}</Link></td>
                 </tr>
               ))}
             </tbody>
