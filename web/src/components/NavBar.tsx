@@ -28,7 +28,7 @@ export function NavBar() {
   const { timeZone } = useSettings();
   const today = todayIn(timeZone);
   const count = useAsync(() => api.dashboard('today'), today);
-  const todayCount = count.data?.totals.appointmentsToday;
+  const todayCount = count.data?.totals?.appointmentsToday;
   return (
     <header className="sidebar">
       <div className="brand">

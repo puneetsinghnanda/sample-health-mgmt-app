@@ -24,7 +24,8 @@ function Where() {
 
 describe('App shell (UX-9)', () => {
   it('UX-9: sidebar has the main and Admin links, the top bar has search, Register patient and Book appointment', async () => {
-    vi.stubGlobal('fetch', vi.fn(async () => json({ items: [], page: 1, page_size: 20, total: 0, counts: { ...COUNTS, ALL: 5, CANCELLED: 1 } })));
+    const shellFetch = vi.fn(async () => json({ totals: { appointmentsToday: 4 } }));
+    vi.stubGlobal('fetch', shellFetch);
     render(
       <MemoryRouter future={future}>
         <Routes><Route element={<Layout />}><Route path="/" element={<Where />} /></Route></Routes>
@@ -39,9 +40,11 @@ describe('App shell (UX-9)', () => {
     expect(screen.getByRole('combobox', { name: 'Search' })).toBeTruthy();
     expect(screen.getByRole('link', { name: 'Register patient' }).getAttribute('href')).toBe('/patients/new');
     expect(screen.getByRole('link', { name: 'Book appointment' }).getAttribute('href')).toBe('/appointments/new');
-    // The Appointments badge is today's appointments except Cancelled (5 - 1).
+    // The Appointments badge is today's appointments (DSH-3) from the dashboard totals, fetched once.
     expect(await screen.findByTitle('Appointments today')).toBeTruthy();
     expect(screen.getByTitle('Appointments today').textContent).toBe('4');
+    expect(shellFetch.mock.calls.filter((c) => String(c[0]).startsWith('/api/dashboard'))).toHaveLength(1);
+    expect(shellFetch.mock.calls.some((c) => String(c[0]).startsWith('/api/appointments'))).toBe(false);
   });
 
   it('UX-9: the shell is on every page, so Doctors, Patients and Settings routes render inside it', () => {
@@ -115,7 +118,7 @@ describe('Booking (UX-7, UX-11)', () => {
     label, state: 'FREE' as const, start: `${day}T${label}:00+05:30`, end: `${day}T${label}:30+05:30`,
   }));
 
-  function renderBook(appointments: AppointmentSummary[]) {
+  function renderBook(appointments: AppointmentSummary[], postResult?: Response) {
     const fetchMock = vi.fn(async (url: string, init?: { method?: string }) => {
       const u = String(url);
       if (u.startsWith('/api/doctors/1/availability-days')) {
@@ -125,7 +128,7 @@ describe('Booking (UX-7, UX-11)', () => {
       if (u.startsWith('/api/doctors/1')) return json(doctor);
       if (u.startsWith('/api/doctors')) return json({ items: [doctor], page: 1, page_size: 20, total: 1 });
       if (u.startsWith('/api/patients/5')) return json(patient(appointments));
-      if (u === '/api/appointments' && init?.method === 'POST') return json({ id: 77 }, 201);
+      if (u === '/api/appointments' && init?.method === 'POST') return postResult ?? json({ id: 77 }, 201);
       return json({});
     });
     vi.stubGlobal('fetch', fetchMock);
@@ -182,6 +185,25 @@ describe('Booking (UX-7, UX-11)', () => {
     expect(screen.getByText(/Already booked:/).textContent).toContain('with Dr Other Doctor');
   });
 
+  it('UX-11: a 409 on Confirm shows the banner, clears the slot, loads the slots again and disables Confirm', async () => {
+    const fetchMock = renderBook([], json({ error: { code: 'CONFLICT', message: 'That slot was just taken' } }, 409));
+    fireEvent.click(await screen.findByRole('button', { name: '09:30, free' }));
+    const slotCalls = () => fetchMock.mock.calls.filter((c) => String(c[0]).startsWith('/api/doctors/1/slots')).length;
+    const before = slotCalls();
+    fireEvent.click(screen.getByRole('button', { name: 'Confirm booking' }));
+    expect((await screen.findByRole('alert')).textContent).toContain('That slot was just taken');
+    await waitFor(() => expect(slotCalls()).toBeGreaterThan(before));
+    expect(screen.getByRole('button', { name: '09:30, free' }).getAttribute('aria-pressed')).not.toBe('true');
+    expect(screen.getByRole('button', { name: 'Confirm booking' })).toHaveProperty('disabled', true);
+  });
+
+  it('UX-11: a field error for the reason is shown under the reason box', async () => {
+    renderBook([], json({ error: { code: 'VALIDATION', message: 'Invalid', fields: { reason: 'Reason is too long' } } }, 400));
+    fireEvent.click(await screen.findByRole('button', { name: '09:30, free' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Confirm booking' }));
+    expect(await screen.findByText('Reason is too long')).toBeTruthy();
+  });
+
   it('UX-7: summarizeAvailability joins days with the same hours', () => {
     expect(summarizeAvailability([])).toBe('No weekly availability');
     expect(summarizeAvailability([
@@ -226,6 +248,13 @@ describe('Appointments (UX-5, UX-12)', () => {
     expect(screen.getByRole('button', { name: /^All/ }).getAttribute('aria-pressed')).toBe('true');
     fireEvent.click(completed);
     await waitFor(() => expect(fetchMock.mock.calls.some((c) => String(c[0]).includes('status=COMPLETED'))).toBe(true));
+  });
+
+  it('UX-5: while Needs outcome is on, the status chips are disabled', async () => {
+    renderList('/appointments?needsOutcome=true');
+    const all = await screen.findByRole('button', { name: /^All/ });
+    expect(all).toHaveProperty('disabled', true);
+    expect(screen.getByRole('button', { name: /Completed/ })).toHaveProperty('disabled', true);
   });
 
   it('UX-5: with no filter the list shows today; "Any date" removes the date range', async () => {
@@ -278,6 +307,7 @@ describe('Patient record (UX-13)', () => {
     medicalHistory: { bloodGroup: 'B+', allergies: ['Penicillin'], chronicConditions: ['Hypertension'], currentMedications: ['Amlodipine 5 mg'], notes: 'Invented note' },
     appointments: [
       summary(10, '2099-01-07T04:30:00.000Z', '2099-01-07T05:00:00.000Z', 'SCHEDULED'),
+      summary(13, '2099-02-07T04:30:00.000Z', '2099-02-07T05:00:00.000Z', 'CANCELLED'),
       summary(11, '2020-01-01T04:30:00.000Z', '2020-01-01T05:00:00.000Z', 'COMPLETED'),
       summary(12, '2019-01-01T04:30:00.000Z', '2019-01-01T05:00:00.000Z', 'NO_SHOW'),
     ],
@@ -325,5 +355,14 @@ describe('Patient record (UX-13)', () => {
     expect(past.textContent).toContain('A-000011');
     expect(past.textContent).toContain('A-000012');
     expect(past.textContent).not.toContain('A-000010');
+  });
+
+  it('UX-13 / PAT-3: a future Cancelled appointment is listed under Upcoming with its badge, not under Past', async () => {
+    renderPatient();
+    const up = (await screen.findByRole('heading', { name: 'Upcoming' })).closest('section')!;
+    expect(up.textContent).toContain('A-000013');
+    expect(up.textContent).toContain('Cancelled');
+    const past = screen.getByRole('heading', { name: 'Past appointments' }).closest('section')!;
+    expect(past.textContent).not.toContain('A-000013');
   });
 });
