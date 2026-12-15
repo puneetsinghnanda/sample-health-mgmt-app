@@ -17,7 +17,11 @@ const DOCTOR: DoctorDetail = {
 
 function renderPage(doctor: DoctorDetail, path = `/doctors/${doctor.id}`) {
   vi.stubGlobal('fetch', vi.fn(async (url: string) => new Response(
-    JSON.stringify(url.includes('/slots') ?{ doctorId: doctor.id, date: WINDOW.to, slotMinutes: 15, slots: [], appointments: [] } : doctor),
+    JSON.stringify(
+      url.includes('/slots') ? { doctorId: doctor.id, date: WINDOW.to, slotMinutes: 15, slots: [], appointments: [] }
+        : url.includes('/week') ? { doctorId: doctor.id, weekStart: WINDOW.to, slotMinutes: 15, days: [] }
+        : doctor,
+    ),
     { status: 200 },
   )));
   render(
@@ -168,5 +172,26 @@ describe('DoctorDetailPage Next 7 days (HMS-9)', () => {
     expect(validDay('<b>x</b>')).toBeNull();
     expect(validDay('')).toBeNull();
     expect(validDay(null)).toBeNull();
+  });
+});
+
+describe('DoctorDetailPage Week calendar (HMS-47)', () => {
+  it('REQ-1: an Active doctor has a "Week calendar" section', async () => {
+    renderPage(DOCTOR);
+    expect(await screen.findByRole('heading', { name: 'Week calendar' })).toBeTruthy();
+  });
+
+  it('REQ-7: an Inactive doctor has no "Week calendar" section', async () => {
+    renderPage({ ...DOCTOR, status: 'INACTIVE' });
+    await screen.findByRole('heading', { name: 'Day schedule' });
+    expect(screen.queryByRole('heading', { name: 'Week calendar' })).toBeNull();
+  });
+
+  it('REQ-8: the other sections are unchanged', async () => {
+    renderPage(DOCTOR);
+    await screen.findByRole('heading', { name: 'Week calendar' });
+    for (const name of ['Weekly availability', 'Upcoming appointments', 'Day schedule']) {
+      expect(screen.getByRole('heading', { name })).toBeTruthy();
+    }
   });
 });
