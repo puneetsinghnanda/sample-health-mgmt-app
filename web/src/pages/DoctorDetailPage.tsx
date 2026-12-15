@@ -104,8 +104,8 @@ export function DoctorDetailPage() {
             <thead>
               <tr>
                 <th scope="col">Date</th>
-                <th scope="col">Booked</th>
-                <th scope="col">Free</th>
+                <th scope="col" className="num">Booked</th>
+                <th scope="col" className="num">Free</th>
               </tr>
             </thead>
             <tbody>
@@ -116,8 +116,8 @@ export function DoctorDetailPage() {
                   </td>
                   {n.available ? (
                     <>
-                      <td>{n.booked}</td>
-                      <td>{n.free}</td>
+                      <td className="num">{n.booked}</td>
+                      <td className="num">{n.free}</td>
                     </>
                   ) : (
                     <td colSpan={2} className="muted">Not available</td>

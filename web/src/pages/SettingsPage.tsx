@@ -49,7 +49,7 @@ function RefList({ kind, title }: { kind: Kind; title: string }) {
         <thead>
           <tr>
             <th scope="col">Name</th>
-            <th scope="col">Doctors</th>
+            <th scope="col" className="num">Doctors</th>
             <th scope="col">Status</th>
             <th scope="col"><span className="sr-only">Actions</span></th>
           </tr>
@@ -58,7 +58,7 @@ function RefList({ kind, title }: { kind: Kind; title: string }) {
           {(list.data ?? []).map((e) => (
             <tr key={e.id}>
               <td>{e.name}</td>
-              <td>{e.doctorCount}</td>
+              <td className="num">{e.doctorCount}</td>
               <td><StatusBadge status={e.status} /></td>
               <td className="row-actions">
                 <button type="button" className="link" onClick={() => rename(e)}>Rename</button>

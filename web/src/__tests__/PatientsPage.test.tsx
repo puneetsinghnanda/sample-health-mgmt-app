@@ -23,7 +23,7 @@ async function nextCell(name: string): Promise<HTMLElement> {
 }
 
 describe('PatientsPage next appointment column (HMS-2)', () => {
-  it('HMS-2: shows "-" when the patient has no upcoming Scheduled appointment', async () => {
+  it('HMS-2, REQ-11: shows a muted "—" when the patient has no upcoming Scheduled appointment', async () => {
     vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify(DATA), { status: 200 })));
     render(
       <MemoryRouter future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
@@ -31,7 +31,7 @@ describe('PatientsPage next appointment column (HMS-2)', () => {
       </MemoryRouter>,
     );
     const cell = await nextCell('Test Patient 001');
-    expect(cell.textContent).toBe('-');
+    expect(cell.textContent).toBe('—');
     expect(within(cell).queryByRole('link')).toBeNull();
   });
 
