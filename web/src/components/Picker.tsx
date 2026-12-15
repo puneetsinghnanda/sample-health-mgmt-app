@@ -13,10 +13,12 @@ interface Props {
   search: (q: string) => Promise<Option[]>;
   onChange: (id: number | undefined, label: string) => void;
   error?: string;
+  /** Id of the search input, so an error summary can link to it (HMS-49 REQ-9). */
+  id?: string;
 }
 
 /** Search-then-choose for doctors and patients (lists are paged, so a plain select cannot hold them all). */
-export function Picker({ label, value, selectedLabel, search, onChange, error }: Props) {
+export function Picker({ label, value, selectedLabel, search, onChange, error, id }: Props) {
   const [q, setQ] = useState('');
   const results = useAsync(() => search(q), q);
   return (
@@ -31,11 +33,11 @@ export function Picker({ label, value, selectedLabel, search, onChange, error }:
         </p>
       ) : (
         <>
-          <input aria-label={`Search ${label.toLowerCase()}`} placeholder="Type to search" value={q} onChange={(e) => setQ(e.target.value)} />
+          <input id={id} type="search" className="picker-search" aria-label={`Search ${label.toLowerCase()}`} placeholder="Type to search" value={q} onChange={(e) => setQ(e.target.value)} />
           <ul className="picker-results">
             {(results.data ?? []).map((o) => (
               <li key={o.id}>
-                <button type="button" className="link" onClick={() => onChange(o.id, o.label)}>
+                <button type="button" className="picker-option" onClick={() => onChange(o.id, o.label)}>
                   {o.label}
                 </button>
               </li>

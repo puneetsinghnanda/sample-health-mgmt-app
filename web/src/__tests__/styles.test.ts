@@ -220,6 +220,61 @@ describe('HMS-48 badges', () => {
   });
 });
 
+describe('HMS-49 polish', () => {
+  const t = tokens();
+
+  it('HMS-49 REQ-4 (AC-4): from 1280 px the two groups sit side by side with 3 and 4 tile columns (one row of seven)', () => {
+    const media = /@media \(min-width: 1280px\)\s*\{([\s\S]*?)\n\}/.exec(css);
+    expect(media).not.toBeNull();
+    expect(media![1]).toMatch(/\.tile-groups\s*\{[^}]*grid-template-columns: 3fr 4fr/);
+    expect(media![1]).toMatch(/\.tile-group-3 \.tiles\s*\{[^}]*repeat\(3, 1fr\)/);
+    expect(media![1]).toMatch(/\.tile-group-4 \.tiles\s*\{[^}]*repeat\(4, 1fr\)/);
+  });
+
+  it('HMS-49 REQ-4 edge: below 1280 px the groups stack (no fixed columns outside the media query)', () => {
+    expect(rule('.tile-groups')).not.toContain('grid-template-columns');
+  });
+
+  it('HMS-49 REQ-5, REQ-18 (AC-5): a zero tile value uses the muted token, which meets AA on the surface', () => {
+    expect(rule('.tile-value.tile-zero')).toContain('color: var(--muted)');
+    expect(contrast(t['--muted']!, t['--surface']!)).toBeGreaterThanOrEqual(4.5);
+  });
+
+  it('HMS-49 REQ-18 (AC-22): slot and summary text meets AA; past slots no longer use the faint token', () => {
+    const past = rule('.slot.slot-past');
+    expect(past).toContain('color: var(--muted)');
+    expect(past).not.toContain('--faint');
+    expect(contrast(t['--muted']!, t['--bg']!)).toBeGreaterThanOrEqual(4.5);
+    expect(contrast(t['--muted']!, t['--neutral-tint']!)).toBeGreaterThanOrEqual(4.5);
+    expect(contrast(t['--accent-text']!, t['--accent']!)).toBeGreaterThanOrEqual(4.5);
+    expect(contrast(t['--danger']!, t['--surface']!)).toBeGreaterThanOrEqual(4.5);
+    // disabled slots carry their state in text, so they are not faded below AA
+    expect(rule('.slot:disabled')).toContain('opacity: 1');
+  });
+
+  it('HMS-49 REQ-18 edge (AC-22): the old faint past-slot colour would have failed AA', () => {
+    expect(contrast(t['--faint']!, t['--bg']!)).toBeLessThan(4.5);
+  });
+
+  it('HMS-49 REQ-19 (AC-23): every focusable element keeps the visible focus ring and nothing removes it', () => {
+    expect(rule(':focus-visible')).toContain('outline: 3px solid var(--focus)');
+    expect(css).not.toMatch(/outline\s*:\s*(none|0)\b/);
+  });
+
+  it('HMS-49 REQ-20 (AC-24): text buttons, table links and picker options give at least a 24 px target', () => {
+    const small = rule('button.link, td a');
+    expect(small).toContain('min-height: 24px');
+    expect(small).toContain('min-width: 24px');
+    expect(rule('.picker-option')).toContain('min-height: var(--control-h)');
+    // the scrolling option list clips an outside ring, so the option's ring is drawn inside
+    expect(rule('.picker-option:focus-visible')).toContain('outline-offset: -3px');
+    expect(parseInt(t['--control-h']!, 10)).toBeGreaterThanOrEqual(24);
+    // sidebar links and buttons are padded by at least the 8 px token on each side of the text
+    expect(rule('.nav a')).toContain('padding: var(--sp-2) var(--sp-3)');
+    expect(parseInt(t['--sp-2']!, 10)).toBeGreaterThanOrEqual(8);
+  });
+});
+
 describe('HMS-48 filter controls', () => {
   it('REQ-14 (AC-15): filter inputs and selects, and the dashboard Period select, are 40 px tall', () => {
     expect(tokens()['--control-h']).toBe('40px');

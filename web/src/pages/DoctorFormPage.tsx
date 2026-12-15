@@ -4,12 +4,19 @@ import { api, ApiError } from '../api/client';
 import type { AvailabilityBlock, DoctorDetail, RefEntry } from '../api/types';
 import { AvailabilityEditor } from '../components/AvailabilityEditor';
 import { ErrorBanner } from '../components/ErrorBanner';
+import { ErrorSummary, fieldId } from '../components/ErrorSummary';
 import { Field } from '../components/Field';
 import { Loading } from '../components/Loading';
 import { useAsync } from '../hooks/useAsync';
 import { toPaise } from '../lib/format';
 
-const SLOT_MINUTES = [10, 15, 20, 30, 45, 60];
+/** HMS-49 REQ-9: field keys to labels, in form order, for the error summary. */
+const LABELS = {
+  fullName: 'Full name', specializationId: 'Specialization', departmentId: 'Department', phone: 'Phone', email: 'Email',
+  feePaise: 'Consultation fee (₹)', slotMinutes: 'Slot length (minutes)', status: 'Status', availability: 'Weekly availability',
+};
+
+const SLOT_MINUTES =[10, 15, 20, 30, 45, 60];
 
 interface Form {
   fullName: string;
@@ -81,8 +88,9 @@ export function DoctorFormPage() {
       }
       navigate(`/doctors/${doctor.id}`);
     } catch (err) {
-      if (err instanceof ApiError) setFields(err.fields);
-      setError(err instanceof Error ? err.message : String(err));
+      // HMS-49 REQ-9: field errors go to the summary and the fields; the banner keeps only the rest.
+      if (err instanceof ApiError && Object.keys(err.fields).length > 0) setFields(err.fields);
+      else setError(err instanceof Error ? err.message : String(err));
     } finally {
       setSaving(false);
     }
@@ -96,11 +104,14 @@ export function DoctorFormPage() {
     <section>
       <h1>{editing ? `Edit ${existing.data?.code ?? 'doctor'}` : 'Add doctor'}</h1>
       {error && <ErrorBanner message={error} />}
+      <ErrorSummary errors={fields} labels={LABELS} />
       <form className="form" onSubmit={submit} noValidate>
-        <Field label="Full name" required error={fields.fullName}>
+        <fieldset className="form-section">
+        <legend>Profile</legend>
+        <Field label="Full name" required error={fields.fullName} id={fieldId('fullName')}>
           <input value={form.fullName} maxLength={100} onChange={(e) => set({ fullName: e.target.value })} />
         </Field>
-        <Field label="Specialization" required error={fields.specializationId}>
+        <Field label="Specialization" required error={fields.specializationId} id={fieldId('specializationId')}>
           <select value={form.specializationId} onChange={(e) => set({ specializationId: e.target.value })}>
             <option value="">Choose…</option>
             {choices(specializations, form.specializationId).map((s) => (
@@ -108,7 +119,7 @@ export function DoctorFormPage() {
             ))}
           </select>
         </Field>
-        <Field label="Department" required error={fields.departmentId}>
+        <Field label="Department" required error={fields.departmentId} id={fieldId('departmentId')}>
           <select value={form.departmentId} onChange={(e) => set({ departmentId: e.target.value })}>
             <option value="">Choose…</option>
             {choices(departments, form.departmentId).map((d) => (
@@ -116,27 +127,37 @@ export function DoctorFormPage() {
             ))}
           </select>
         </Field>
-        <Field label="Phone" required error={fields.phone}>
+        </fieldset>
+        <fieldset className="form-section">
+        <legend>Contact</legend>
+        <Field label="Phone" required error={fields.phone} id={fieldId('phone')}>
           <input type="tel" value={form.phone} onChange={(e) => set({ phone: e.target.value })} />
         </Field>
-        <Field label="Email" error={fields.email}>
+        <Field label="Email" error={fields.email} id={fieldId('email')}>
           <input type="email" value={form.email} onChange={(e) => set({ email: e.target.value })} />
         </Field>
-        <Field label="Consultation fee (₹)" required error={fields.feePaise}>
+        </fieldset>
+        <fieldset className="form-section">
+        <legend>Practice</legend>
+        <Field label="Consultation fee (₹)" required error={fields.feePaise} id={fieldId('feePaise')}>
           <input inputMode="decimal" value={form.fee} onChange={(e) => set({ fee: e.target.value })} />
         </Field>
-        <Field label="Slot length (minutes)" error={fields.slotMinutes}>
+        <Field label="Slot length (minutes)" error={fields.slotMinutes} id={fieldId('slotMinutes')}>
           <select value={form.slotMinutes} onChange={(e) => set({ slotMinutes: e.target.value })}>
             {SLOT_MINUTES.map((m) => <option key={m} value={m}>{m}</option>)}
           </select>
         </Field>
-        <Field label="Status" error={fields.status}>
+        <Field label="Status" error={fields.status} id={fieldId('status')}>
           <select value={form.status} onChange={(e) => set({ status: e.target.value })}>
             <option value="ACTIVE">Active</option>
             <option value="INACTIVE">Inactive</option>
           </select>
         </Field>
-        <AvailabilityEditor blocks={form.availability} onChange={(availability) => set({ availability })} error={fields.availability} />
+        </fieldset>
+        {/* HMS-49 REQ-9: the summary's "Weekly availability" link lands here. */}
+        <div id={fieldId('availability')} tabIndex={-1}>
+          <AvailabilityEditor blocks={form.availability} onChange={(availability) => set({ availability })} error={fields.availability} />
+        </div>
         <div className="actions">
           <button type="submit" disabled={saving}>{saving ? 'Saving…' : 'Save'}</button>
           <button type="button" className="secondary" onClick={() => navigate(-1)}>Cancel</button>

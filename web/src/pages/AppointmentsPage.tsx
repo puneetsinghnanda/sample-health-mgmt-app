@@ -5,7 +5,7 @@ import { ErrorBanner } from '../components/ErrorBanner';
 import { Loading } from '../components/Loading';
 import { Pagination } from '../components/Pagination';
 import { useAsync } from '../hooks/useAsync';
-import { STATUS_LABEL } from '../lib/format';
+import { countOf, STATUS_LABEL } from '../lib/format';
 
 /** APT-9: appointments for a doctor or patient, by date range and status, ordered by start. */
 export function AppointmentsPage() {
@@ -45,7 +45,7 @@ export function AppointmentsPage() {
       {list.loading && !list.data && <Loading />}
       {list.data && (
         <>
-          <p className="muted">{list.data.total} appointment(s)</p>
+          <p className="muted">{countOf(list.data.total, 'appointment')}</p>
           <AppointmentTable items={list.data.items} />
           <Pagination page={list.data.page} pageSize={list.data.page_size} total={list.data.total} onPage={(p) => set('page', String(p))} />
         </>

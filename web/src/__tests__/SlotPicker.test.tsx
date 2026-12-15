@@ -15,6 +15,37 @@ describe('SlotPicker (APT-1)', () => {
     expect(onSelect).toHaveBeenCalledWith('2026-10-19T09:30:00+05:30');
   });
 
+  it('HMS-49 REQ-12 (AC-15): selected, booked and past differ by text and shape, not colour alone', () => {
+    const { container } = render(
+      <SlotPicker
+        slots={[slot('09:00', 'PAST'), slot('09:15', 'BOOKED'), slot('09:30', 'FREE'), slot('09:45', 'FREE')]}
+        selected="2026-10-19T09:30:00+05:30"
+        onSelect={() => undefined}
+      />,
+    );
+    const past = screen.getByRole('button', { name: '09:00' });
+    const booked = screen.getByRole('button', { name: '09:15' });
+    const selected = screen.getByRole('button', { name: '09:30' });
+    const free = screen.getByRole('button', { name: '09:45' });
+    expect(past.textContent).toBe('09:00Past');
+    expect(past).toHaveProperty('disabled', true);
+    expect(booked.textContent).toBe('09:15Booked');
+    expect(booked).toHaveProperty('disabled', true);
+    expect(booked.querySelector('.slot-time')).not.toBeNull();
+    expect(selected.textContent).toContain('✓');
+    expect(selected.getAttribute('aria-pressed')).toBe('true');
+    expect(selected.classList.contains('slot-selected')).toBe(true);
+    // a free slot that is not chosen carries no marker and no state word
+    expect(free.textContent).toBe('09:45');
+    expect(free.getAttribute('aria-pressed')).toBe('false');
+    expect(container.querySelectorAll('.slot-mark')).toHaveLength(1);
+  });
+
+  it('HMS-49 REQ-12 edge: with nothing selected no slot shows a check mark', () => {
+    render(<SlotPicker slots={[slot('09:30', 'FREE')]} selected={undefined} onSelect={() => undefined} />);
+    expect(screen.getByRole('button', { name: '09:30' }).textContent).not.toContain('✓');
+  });
+
   it('says so when the doctor has no availability that day', () => {
     render(<SlotPicker slots={[]} selected={undefined} onSelect={() => undefined} />);
     expect(screen.getByText(/no availability/)).toBeTruthy();
