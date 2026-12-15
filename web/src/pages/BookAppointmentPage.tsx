@@ -8,6 +8,7 @@ import { SlotPicker } from '../components/SlotPicker';
 import { useAsync } from '../hooks/useAsync';
 import { useSettings } from '../hooks/useSettings';
 import { todayIn } from '../lib/format';
+import { DatePicker, longDate } from '../components/DatePicker';
 
 const numberOrUndefined = (v: string | null) => (v ? Number(v) : undefined);
 
@@ -104,7 +105,7 @@ export function BookAppointmentPage() {
         <div className="card-section">
           <h2>Date and time</h2>
           <Field label="Date">
-            <input type="date" value={date} min={todayIn(timeZone)} onChange={(e) => { if (e.target.value) { setDate(e.target.value); setStart(undefined); } }} />
+            <DatePicker value={date} min={todayIn(timeZone)} onChange={(v) => { if (v) { setDate(v); setStart(undefined); } }} />
           </Field>
           <fieldset className="time-field">
             <legend>Time</legend>
@@ -133,8 +134,3 @@ export function BookAppointmentPage() {
   );
 }
 
-/** "2026-12-25" as "25 Dec 2026". */
-function longDate(iso: string): string {
-  const d = new Date(`${iso}T00:00:00Z`);
-  return Number.isNaN(d.getTime()) ? iso : d.toLocaleDateString('en-GB', { timeZone: 'UTC', day: 'numeric', month: 'short', year: 'numeric' });
-}

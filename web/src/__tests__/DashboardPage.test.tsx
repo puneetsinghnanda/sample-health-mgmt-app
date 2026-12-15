@@ -50,7 +50,8 @@ describe('DashboardPage (PRD §4.4)', () => {
       </MemoryRouter>,
     );
     await screen.findByRole('link', { name: /No-shows\s*4/ });
-    fireEvent.change(screen.getByRole('combobox'), { target: { value: '7d' } });
+    fireEvent.click(screen.getByRole('combobox', { name: 'Period' }));
+    fireEvent.click(screen.getByRole('option', { name: 'Last 7 days' }));
     const tile = await screen.findByRole('link', { name: /No-shows\s*11/ });
     expect(tile.getAttribute('href')).toBe('/appointments?status=NO_SHOW&from=2026-10-13&to=2026-10-19');
   });

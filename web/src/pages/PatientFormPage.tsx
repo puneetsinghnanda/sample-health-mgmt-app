@@ -8,6 +8,8 @@ import { ListInput } from '../components/ListInput';
 import { SkeletonForm } from '../components/Loading';
 import { useAsync } from '../hooks/useAsync';
 import { GENDER_LABEL } from '../lib/format';
+import { DatePicker } from '../components/DatePicker';
+import { Select, STATUS_CHOICES } from '../components/Select';
 
 const BLOOD_GROUPS = ['A+', 'A-', 'B+', 'B-', 'AB+', 'AB-', 'O+', 'O-', 'UNKNOWN'];
 
@@ -112,13 +114,11 @@ export function PatientFormPage() {
           <input value={form.fullName} maxLength={100} onChange={(e) => set({ fullName: e.target.value })} />
         </Field>
         <Field label="Date of birth" required error={fields.dateOfBirth}>
-          <input type="date" value={form.dateOfBirth} onChange={(e) => set({ dateOfBirth: e.target.value })} />
+          <DatePicker value={form.dateOfBirth} onChange={(v) => set({ dateOfBirth: v })} />
         </Field>
         <Field label="Gender" required error={fields.gender}>
-          <select value={form.gender} onChange={(e) => set({ gender: e.target.value })}>
-            <option value="">Choose…</option>
-            {Object.entries(GENDER_LABEL).map(([v, l]) => <option key={v} value={v}>{l}</option>)}
-          </select>
+          <Select value={form.gender} onChange={(v) => set({ gender: v })}
+            options={[{ value: '', label: 'Choose…' }, ...Object.entries(GENDER_LABEL).map(([value, label]) => ({ value, label }))]} />
         </Field>
         <Field label="Phone" required error={fields.phone}>
           <input type="tel" value={form.phone} onChange={(e) => set({ phone: e.target.value })} />
@@ -137,10 +137,8 @@ export function PatientFormPage() {
         </Field>
         <h2>Medical history</h2>
         <Field label="Blood group" error={fields.bloodGroup}>
-          <select value={form.bloodGroup} onChange={(e) => set({ bloodGroup: e.target.value })}>
-            <option value="">Not recorded</option>
-            {BLOOD_GROUPS.map((b) => <option key={b} value={b}>{b === 'UNKNOWN' ? 'Unknown' : b}</option>)}
-          </select>
+          <Select value={form.bloodGroup} onChange={(v) => set({ bloodGroup: v })}
+            options={[{ value: '', label: 'Not recorded' }, ...BLOOD_GROUPS.map((b) => ({ value: b, label: b === 'UNKNOWN' ? 'Unknown' : b }))]} />
         </Field>
         <ListInput label="Allergies" items={form.allergies} onChange={(allergies) => set({ allergies })} />
         <ListInput label="Chronic conditions" items={form.chronicConditions} onChange={(chronicConditions) => set({ chronicConditions })} />
@@ -150,10 +148,7 @@ export function PatientFormPage() {
         </Field>
         {editing && (
           <Field label="Status" error={fields.status}>
-            <select value={form.status} onChange={(e) => set({ status: e.target.value })}>
-              <option value="ACTIVE">Active</option>
-              <option value="INACTIVE">Inactive</option>
-            </select>
+            <Select value={form.status} onChange={(v) => set({ status: v })} options={STATUS_CHOICES} />
           </Field>
         )}
         <div className="actions">

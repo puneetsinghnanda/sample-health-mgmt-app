@@ -6,6 +6,7 @@ import { AppointmentTable } from '../components/AppointmentTable';
 import { ErrorBanner } from '../components/ErrorBanner';
 import { SkeletonDashboard } from '../components/Loading';
 import { useAsync } from '../hooks/useAsync';
+import { Select } from '../components/Select';
 
 const PERIODS: Array<{ value: Period; label: string }> = [
   { value: 'today', label: 'Today' },
@@ -29,18 +30,7 @@ export function DashboardPage() {
         </div>
         <label className="period">
           Period{' '}
-          <span className="select-wrap">
-            <select value={period} onChange={(e) => setPeriod(e.target.value as Period)}>
-              {PERIODS.map((p) => (
-                <option key={p.value} value={p.value}>
-                  {p.label}
-                </option>
-              ))}
-            </select>
-            <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-              <path d="m6 9 6 6 6-6" />
-            </svg>
-          </span>
+          <Select aria-label="Period" value={period} options={PERIODS} onChange={(v) => setPeriod(v as Period)} />
         </label>
       </div>
       {error && <ErrorBanner message={error} />}

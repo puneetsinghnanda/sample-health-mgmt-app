@@ -8,6 +8,7 @@ import { StatusBadge } from '../components/StatusBadge';
 import { useAsync } from '../hooks/useAsync';
 import { useSettings } from '../hooks/useSettings';
 import { rupees, todayIn, weekdayName } from '../lib/format';
+import { DatePicker } from '../components/DatePicker';
 
 /** HMS-7: the appointment list filtered the way the No-shows count was counted (same as the dashboard tile). */
 export function noShowsQuery(doctorId: number, window: { from: string; to: string }): string {
@@ -164,7 +165,7 @@ export function DoctorDetailPage() {
           <div className="section-head">
               <h2>Day schedule</h2>
               <label className="filter">
-                Date <input type="date" value={date} onChange={(e) => e.target.value && setDate(e.target.value)} />
+                Date <DatePicker aria-label="Date" value={date} onChange={(v) => v && setDate(v)} />
               </label>
           </div>
           {day.error && <ErrorBanner message={day.error} />}

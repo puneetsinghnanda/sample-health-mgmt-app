@@ -9,6 +9,7 @@ import { StatusBadge } from '../components/StatusBadge';
 import { useAsync } from '../hooks/useAsync';
 import { useSettings } from '../hooks/useSettings';
 import { dateTime, todayIn } from '../lib/format';
+import { DatePicker } from '../components/DatePicker';
 
 const EVENT_LABEL: Record<string, string> = {
   BOOKED: 'Booked',
@@ -118,7 +119,7 @@ function Reschedule({ appointment, onDone }: { appointment: AppointmentDetail; o
     <fieldset className="panel">
       <legend>Reschedule with {appointment.doctor.fullName}</legend>
       <label>
-        Date <input type="date" value={date} min={todayIn(timeZone)} onChange={(e) => e.target.value && setDate(e.target.value)} />
+        Date <DatePicker aria-label="Date" value={date} min={todayIn(timeZone)} onChange={(v) => v && setDate(v)} />
       </label>
       {day.data && <SlotPicker slots={day.data.slots} selected={start} onSelect={setStart} />}
       <button type="button" disabled={!start} onClick={() => start && onDone(start)}>Move to this slot</button>

@@ -7,6 +7,8 @@ import { PlusIcon } from '../components/PlusIcon';
 import { Pagination } from '../components/Pagination';
 import { useAsync } from '../hooks/useAsync';
 import { STATUS_LABEL } from '../lib/format';
+import { DatePicker } from '../components/DatePicker';
+import { Select } from '../components/Select';
 
 /** APT-9: appointments for a doctor or patient, by date range and status, ordered by start. */
 export function AppointmentsPage() {
@@ -36,13 +38,11 @@ export function AppointmentsPage() {
         <form className="card-filters" onSubmit={(e) => e.preventDefault()}>
           <label className="filter">
             Status
-            <select aria-label="Status" value={filters.status ?? ''} onChange={(e) => set('status', e.target.value)}>
-              <option value="">Any status</option>
-              {Object.entries(STATUS_LABEL).map(([v, l]) => <option key={v} value={v}>{l}</option>)}
-            </select>
+            <Select aria-label="Status" value={filters.status ?? ''} onChange={(v) => set('status', v)}
+              options={[{ value: '', label: 'Any status' }, ...Object.entries(STATUS_LABEL).map(([value, label]) => ({ value, label }))]} />
           </label>
-          <label className="filter">From <input type="date" value={filters.from ?? ''} onChange={(e) => set('from', e.target.value)} /></label>
-          <label className="filter">To <input type="date" value={filters.to ?? ''} onChange={(e) => set('to', e.target.value)} /></label>
+          <label className="filter">From <DatePicker aria-label="From" clearable placeholder="Any date" value={filters.from ?? ''} onChange={(v) => set('from', v)} /></label>
+          <label className="filter">To <DatePicker aria-label="To" clearable placeholder="Any date" value={filters.to ?? ''} onChange={(v) => set('to', v)} /></label>
           {(filters.doctorId || filters.patientId) && (
             <button type="button" className="link" onClick={() => setParams(new URLSearchParams())}>
               Clear doctor / patient filter

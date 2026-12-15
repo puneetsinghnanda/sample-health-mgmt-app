@@ -8,6 +8,7 @@ import { Field } from '../components/Field';
 import { SkeletonForm } from '../components/Loading';
 import { useAsync } from '../hooks/useAsync';
 import { toPaise } from '../lib/format';
+import { Select, STATUS_CHOICES } from '../components/Select';
 
 const SLOT_MINUTES = [10, 15, 20, 30, 45, 60];
 
@@ -101,20 +102,16 @@ export function DoctorFormPage() {
           <input value={form.fullName} maxLength={100} onChange={(e) => set({ fullName: e.target.value })} />
         </Field>
         <Field label="Specialization" required error={fields.specializationId}>
-          <select value={form.specializationId} onChange={(e) => set({ specializationId: e.target.value })}>
-            <option value="">Choose…</option>
-            {choices(specializations, form.specializationId).map((s) => (
-              <option key={s.id} value={s.id}>{s.name}{s.status === 'INACTIVE' ? ' (Inactive)' : ''}</option>
-            ))}
-          </select>
+          <Select value={form.specializationId} onChange={(v) => set({ specializationId: v })}
+            options={[{ value: '', label: 'Choose…' }, ...choices(specializations, form.specializationId).map((s) => ({
+              value: String(s.id), label: `${s.name}${s.status === 'INACTIVE' ? ' (Inactive)' : ''}`,
+            }))]} />
         </Field>
         <Field label="Department" required error={fields.departmentId}>
-          <select value={form.departmentId} onChange={(e) => set({ departmentId: e.target.value })}>
-            <option value="">Choose…</option>
-            {choices(departments, form.departmentId).map((d) => (
-              <option key={d.id} value={d.id}>{d.name}{d.status === 'INACTIVE' ? ' (Inactive)' : ''}</option>
-            ))}
-          </select>
+          <Select value={form.departmentId} onChange={(v) => set({ departmentId: v })}
+            options={[{ value: '', label: 'Choose…' }, ...choices(departments, form.departmentId).map((d) => ({
+              value: String(d.id), label: `${d.name}${d.status === 'INACTIVE' ? ' (Inactive)' : ''}`,
+            }))]} />
         </Field>
         <Field label="Phone" required error={fields.phone}>
           <input type="tel" value={form.phone} onChange={(e) => set({ phone: e.target.value })} />
@@ -126,15 +123,10 @@ export function DoctorFormPage() {
           <input inputMode="decimal" value={form.fee} onChange={(e) => set({ fee: e.target.value })} />
         </Field>
         <Field label="Slot length (minutes)" error={fields.slotMinutes}>
-          <select value={form.slotMinutes} onChange={(e) => set({ slotMinutes: e.target.value })}>
-            {SLOT_MINUTES.map((m) => <option key={m} value={m}>{m}</option>)}
-          </select>
+          <Select value={form.slotMinutes} onChange={(v) => set({ slotMinutes: v })} options={SLOT_MINUTES.map((m) => ({ value: String(m), label: String(m) }))} />
         </Field>
         <Field label="Status" error={fields.status}>
-          <select value={form.status} onChange={(e) => set({ status: e.target.value })}>
-            <option value="ACTIVE">Active</option>
-            <option value="INACTIVE">Inactive</option>
-          </select>
+          <Select value={form.status} onChange={(v) => set({ status: v })} options={STATUS_CHOICES} />
         </Field>
         <AvailabilityEditor blocks={form.availability} onChange={(availability) => set({ availability })} error={fields.availability} />
         <div className="actions">

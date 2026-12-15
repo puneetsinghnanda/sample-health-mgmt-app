@@ -8,6 +8,7 @@ import { StatusBadge } from '../components/StatusBadge';
 import { useAsync } from '../hooks/useAsync';
 import { useSettings } from '../hooks/useSettings';
 import { dateTime, GENDER_LABEL } from '../lib/format';
+import { Select, STATUS_FILTER } from '../components/Select';
 
 /** HMS-1: the hospital zone from settings; an invalid or missing zone falls back to the default. */
 function startsAt(iso: string, timeZone: string | undefined): string {
@@ -55,11 +56,7 @@ export function PatientsPage() {
           </label>
           <label className="filter">
             Status
-            <select aria-label="Status" value={filters.status} onChange={(e) => set('status', e.target.value)}>
-              <option value="">Any status</option>
-              <option value="ACTIVE">Active</option>
-              <option value="INACTIVE">Inactive</option>
-            </select>
+            <Select aria-label="Status" value={filters.status} onChange={(v) => set('status', v)} options={STATUS_FILTER} />
           </label>
         </form>
         <div className="card-body">

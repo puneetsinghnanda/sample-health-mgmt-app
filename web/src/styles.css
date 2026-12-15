@@ -88,7 +88,7 @@ input::placeholder, textarea::placeholder { color: #8a94a6; }
 input:where(:not([type='checkbox']):not([type='radio'])):hover, select:hover, textarea:hover { border-color: #b8c1cf; }
 input:where(:not([type='checkbox']):not([type='radio'])):focus, select:focus, textarea:focus { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(15, 118, 110, 0.15); }
 input:focus-visible, select:focus-visible, textarea:focus-visible { outline: none; }
-select:not(.select-wrap select) {
+select {
   appearance: none; padding-right: 36px; cursor: pointer;
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%235B6779' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
   background-repeat: no-repeat; background-position: right 12px center;
@@ -196,10 +196,6 @@ tr.flagged td, tbody tr.flagged:hover td { background: var(--warning-bg); }
 .dash-head { align-items: flex-end; margin-bottom: 0; }
 .page-sub { margin: 4px 0 0; color: #5b6779; font-variant-numeric: tabular-nums; }
 .period { display: flex; align-items: center; gap: 10px; color: #5b6779; font-weight: 500; }
-.select-wrap { position: relative; display: inline-flex; }
-.select-wrap select { appearance: none; height: 40px; min-height: 0; padding: 0 36px 0 12px; border: 1px solid #d5dbe5; border-radius: 8px;
-  background: var(--surface); color: #172033; font-weight: 500; cursor: pointer; }
-.select-wrap svg { position: absolute; right: 12px; top: 12px; pointer-events: none; color: #5b6779; }
 .tile-groups { display: flex; flex-wrap: wrap; gap: 20px; }
 .tile-group { display: flex; flex-direction: column; gap: 10px; }
 .tile-group-3 { flex: 3 1 360px; }
@@ -248,7 +244,7 @@ tr.flagged td, tbody tr.flagged:hover td { background: var(--warning-bg); }
 .card-section > .actions { margin: 0; }
 .section-head { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 12px; margin-bottom: 12px; }
 .section-head h2 { margin: 0; }
-.card-section ul:not(.slots):not(.picker-results) { margin: 0; padding-left: 20px; font-variant-numeric: tabular-nums; }
+.card-section ul:not(.slots):not([role='listbox']) { margin: 0; padding-left: 20px; font-variant-numeric: tabular-nums; }
 .card-pad { padding: 24px; }
 form.card { max-width: 760px; }
 form.card h2 { margin: 24px 0 12px; padding-top: 20px; border-top: 1px solid var(--line); }
@@ -344,3 +340,63 @@ form.card > fieldset:last-of-type { margin-bottom: 16px; }
 .time-field .error { margin: 0; }
 .form-actions { display: flex; justify-content: flex-end; gap: 12px; flex-wrap: wrap; }
 @media (max-width: 520px) { .form-actions > button { flex: 1 1 auto; } }
+
+/* Custom Select and DatePicker: the closed box matches the 40px controls; the open state is a rounded floating panel. */
+.select, .date-picker { position: relative; display: inline-flex; min-width: 0; }
+button.select-trigger, button.date-trigger { width: 100%; justify-content: flex-start; gap: 8px; min-height: 40px; padding: 0 36px 0 12px;
+  background: var(--surface); color: var(--text); border: 1px solid var(--border); font-weight: 400; text-align: left; cursor: pointer;
+  transition: border-color 0.15s, box-shadow 0.15s; }
+button.select-trigger { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%235B6779' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  background-repeat: no-repeat; background-position: right 12px center; }
+button.date-trigger { padding-right: 12px; font-variant-numeric: tabular-nums; }
+button.select-trigger:hover:not(:disabled), button.date-trigger:hover:not(:disabled) { background-color: var(--surface); border-color: #b8c1cf; }
+button.select-trigger[aria-expanded='true'], button.date-trigger[aria-expanded='true'],
+button.select-trigger:focus-visible, button.date-trigger:focus-visible { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px rgba(15, 118, 110, 0.15); }
+.select-value { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.select-placeholder { color: #8a94a6; }
+.select-icon { flex: none; color: var(--muted); }
+.select-panel { z-index: 50; list-style: none; margin: 0; padding: 4px; overflow-y: auto; background: var(--surface); border: 1px solid var(--line);
+  border-radius: 10px; box-shadow: 0 12px 32px rgba(23, 32, 51, 0.14), 0 2px 6px rgba(23, 32, 51, 0.06); font-size: 14px; font-weight: 400; color: var(--text); }
+.select-option { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 36px; padding: 6px 10px; border-radius: 6px;
+  cursor: pointer; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.select-option.active { background: #f1f4f8; }
+.select-option.selected { color: #0f5f5c; font-weight: 600; }
+.select-option.selected.active { background: #e6f2f1; }
+.select-option[aria-disabled='true'] { color: #9aa3ad; cursor: not-allowed; }
+.select-check { flex: none; color: var(--accent); visibility: hidden; }
+.select-option.selected .select-check { visibility: visible; }
+.field > .select { display: flex; }
+.field > .date-picker { display: flex; max-width: 220px; }
+.book-form .field > .date-picker { max-width: 260px; }
+.filter > .select { min-width: 160px; font-size: 14px; }
+.filter > .date-picker { width: 170px; font-size: 14px; }
+.period > .select { min-width: 150px; }
+.period .select-trigger { font-weight: 500; }
+.weekday-select { min-width: 150px; }
+.time-select { min-width: 112px; }
+.panel .date-picker { margin-left: 8px; }
+
+.calendar { z-index: 50; width: 320px; max-width: calc(100vw - 16px); padding: 12px; background: var(--surface); border: 1px solid var(--line);
+  border-radius: 12px; box-shadow: 0 12px 32px rgba(23, 32, 51, 0.14), 0 2px 6px rgba(23, 32, 51, 0.06); font-size: 14px; font-weight: 400; color: var(--text); }
+.calendar-head { display: flex; align-items: center; gap: 6px; margin-bottom: 8px; }
+.calendar-head .select { flex: 1 1 auto; min-width: 0; width: auto; }
+.calendar-head .calendar-year { flex: 0 0 84px; }
+.calendar-head .select-trigger { min-height: 36px; padding-left: 10px; padding-right: 30px; background-position: right 8px center; font-weight: 600; }
+button.calendar-nav { flex: none; width: 36px; min-height: 36px; padding: 0; background: var(--surface); color: var(--text); border-color: transparent; }
+button.calendar-nav:hover:not(:disabled) { background: #f1f4f8; border-color: transparent; }
+.calendar-grid { width: 100%; border-collapse: collapse; table-layout: fixed; background: none; }
+.calendar-grid th { position: static; height: 28px; padding: 0; text-align: center; font-size: 12px; font-weight: 600; color: var(--muted);
+  background: none; border: 0; }
+.calendar-grid td { padding: 2px 0; text-align: center; border: 0; }
+.calendar-grid tbody tr:hover td { background: none; }
+button.calendar-day { width: 36px; min-height: 36px; padding: 0; border-radius: 8px; background: none; border: 1px solid transparent;
+  color: var(--text); font-weight: 500; font-variant-numeric: tabular-nums; }
+button.calendar-day:hover:not(:disabled) { background: #e6f2f1; border-color: transparent; color: #0f5f5c; }
+button.calendar-day.outside { color: #9aa3ad; }
+button.calendar-day.today { border-color: var(--accent); color: #0f5f5c; font-weight: 600; }
+button.calendar-day.selected, button.calendar-day.selected:hover:not(:disabled) { background: var(--accent); border-color: var(--accent); color: var(--accent-text); font-weight: 600; }
+button.calendar-day:disabled { background: none; color: #c5ccd6; opacity: 1; text-decoration: line-through; }
+.calendar-foot { display: flex; justify-content: space-between; align-items: center; margin-top: 8px; padding-top: 8px; border-top: 1px solid var(--line); }
+@media (max-width: 760px) {
+  .filter > .select, .filter > .date-picker { width: 100%; min-width: 0; }
+}
