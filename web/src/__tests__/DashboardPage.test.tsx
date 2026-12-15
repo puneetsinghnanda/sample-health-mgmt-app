@@ -12,7 +12,7 @@ const DATA: Dashboard = {
 };
 
 describe('DashboardPage (PRD §4.4)', () => {
-  it('DSH-1..6 tiles show the counts and DSH-8 each links to the list it counts', async () => {
+  it('DSH-1..6 tiles show the counts and DSH-8 each links to the list it counts (HMS-49 REQ-3 short labels)', async () => {
     vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify(DATA), { status: 200 })));
     render(
       <MemoryRouter future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
@@ -22,7 +22,7 @@ describe('DashboardPage (PRD §4.4)', () => {
     const cancelled = await screen.findByRole('link', { name: /Cancelled/ });
     expect(cancelled.textContent).toContain('2');
     expect(cancelled.getAttribute('href')).toBe('/appointments?status=CANCELLED&from=2026-10-19&to=2026-10-19');
-    expect(screen.getByRole('link', { name: /Total patients/ }).textContent).toContain('200');
+    expect(screen.getByRole('link', { name: /^200\s*Patients$/ }).textContent).toContain('200');
     expect(screen.getByRole('link', { name: /Appointments today/ }).getAttribute('href')).toBe('/appointments?from=2026-10-19&to=2026-10-19');
   });
 

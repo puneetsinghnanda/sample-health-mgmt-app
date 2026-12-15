@@ -154,17 +154,59 @@ tbody tr.flagged:hover td { background: var(--warning-bg); }
   border-radius: var(--radius); text-decoration: none; color: var(--text); }
 .tile:hover { border-color: var(--accent); }
 .tile-value { font-size: var(--fs-xl); font-weight: 700; color: var(--accent); }
+.tile-value.tile-zero { color: var(--muted); }
 .tile-label { color: var(--muted); }
 
+/* HMS-49: "All time" and period groups; from 1280 px all seven tiles share one row. */
+.tile-groups { display: grid; gap: var(--sp-4); }
+.tile-group h2 { margin: 0 0 var(--sp-2); font-size: var(--fs-sm); color: var(--muted); }
+.tile-group .tile { min-width: 0; }
+@media (min-width: 1280px) {
+  .tile-groups { grid-template-columns: 3fr 4fr; }
+  .tile-group-3 .tiles { grid-template-columns: repeat(3, 1fr); }
+  .tile-group-4 .tiles { grid-template-columns: repeat(4, 1fr); }
+}
+
+/* HMS-49 REQ-12: slot states differ by text and shape, not colour alone; states are readable, not faded. */
 .slots { display: flex; flex-wrap: wrap; gap: var(--sp-2); margin: var(--sp-2) 0; }
-.slot { min-width: 4.5rem; background: var(--surface); color: var(--accent); }
-.slot.slot-booked { background: var(--neutral-tint); color: var(--muted); border-color: var(--border); text-decoration: line-through; }
-.slot.slot-past { background: var(--bg); color: var(--faint); border-color: var(--border); }
-.slot-selected { background: var(--accent); color: var(--accent-text); }
+.slot { min-width: 4.5rem; display: inline-flex; flex-direction: column; align-items: center; background: var(--surface); color: var(--accent); }
+.slot:disabled { opacity: 1; }
+.slot.slot-booked { background: var(--neutral-tint); color: var(--muted); border-color: var(--border); }
+.slot.slot-booked .slot-time { text-decoration: line-through; }
+.slot.slot-past { background: var(--bg); color: var(--muted); border-color: var(--border); border-style: dashed; }
+.slot-state { font-size: var(--fs-xs); }
+.slot-selected { background: var(--accent); color: var(--accent-text); border-width: 3px; font-weight: 700; }
 .slot-row.slot-booked td { background: var(--surface-muted); }
 
-.picker-results { list-style: none; padding: 0; margin: var(--sp-2) 0 0; max-height: 220px; overflow: auto; }
-.picker-results li { padding: var(--sp-1) 0; }
+/* HMS-49 REQ-10: the picker is a search field with a list of options below. */
+.picker-search { width: 100%; height: var(--control-h); padding: 0 var(--sp-3); }
+.picker-results { list-style: none; padding: 0; margin: var(--sp-1) 0 0; max-height: 220px; overflow: auto;
+  border: 1px solid var(--border); border-radius: var(--radius); }
+.picker-results:empty { display: none; }
+.picker-results li + li { border-top: 1px solid var(--border); }
+.picker-results li.muted { padding: var(--sp-2) var(--sp-3); }
+.picker-option { display: block; width: 100%; min-height: var(--control-h); padding: var(--sp-2) var(--sp-3); text-align: left;
+  background: var(--surface); color: var(--text); border: none; }
+.picker-option:hover { background: var(--accent-tint); }
+
+/* HMS-49 REQ-20: small text buttons and table links still give a 24 px target. */
+button.link, td a { display: inline-block; min-height: 24px; min-width: 24px; line-height: 24px; }
+
+/* HMS-49 REQ-7, REQ-9: form sections and the error summary. */
+.form-section { padding: var(--sp-4); }
+.form-section > legend { font-size: var(--fs-lg); }
+.form-section fieldset { border: none; padding: 0; margin: 0 0 var(--sp-4); }
+.error-summary { border: 2px solid var(--danger); border-radius: var(--radius); padding: var(--sp-3) var(--sp-4); margin-bottom: var(--sp-4);
+  background: var(--surface); }
+.error-summary h2 { margin: 0 0 var(--sp-2); font-size: var(--fs-md); color: var(--danger); }
+.error-summary ul { margin: 0; padding-left: var(--sp-6); }
+.error-summary a { color: var(--danger); }
+
+/* HMS-49 REQ-13, REQ-14: skeleton rows while data loads. */
+.skeleton { display: flex; flex-direction: column; gap: var(--sp-2); margin: var(--sp-4) 0; }
+.skeleton-row { height: var(--control-h); background: var(--neutral-tint); border-radius: var(--radius); animation: skeleton-pulse 1.2s ease-in-out infinite; }
+@keyframes skeleton-pulse { 50% { opacity: 0.5; } }
+@media (prefers-reduced-motion: reduce) { .skeleton-row { animation: none; } }
 .list-input ul { list-style: none; padding: 0; display: flex; flex-wrap: wrap; gap: var(--sp-2); margin: 0 0 var(--sp-2); }
 .list-input li { background: var(--neutral-tint); border-radius: var(--radius-pill); padding: 0 var(--sp-2); }
 .history { padding-left: var(--sp-6); }

@@ -6,7 +6,7 @@ import { Pagination } from '../components/Pagination';
 import { StatusBadge } from '../components/StatusBadge';
 import { useAsync } from '../hooks/useAsync';
 import { useSettings } from '../hooks/useSettings';
-import { dateTime, GENDER_LABEL } from '../lib/format';
+import { countOf, dateTime, GENDER_LABEL } from '../lib/format';
 
 /** HMS-1: the hospital zone from settings; an invalid or missing zone falls back to the default. */
 function startsAt(iso: string, timeZone: string | undefined): string {
@@ -52,7 +52,7 @@ export function PatientsPage() {
         <>
           {/* LIVE-1: every patient that matches the search, not only this page (total from the list response). */}
           <p className="muted" aria-live="polite">
-            {list.data.total === 1 ? '1 patient' : `${list.data.total} patients`}
+            {countOf(list.data.total, 'patient')}
           </p>
           <table>
             <thead>

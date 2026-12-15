@@ -7,7 +7,7 @@ import { Loading } from '../components/Loading';
 import { StatusBadge } from '../components/StatusBadge';
 import { useAsync } from '../hooks/useAsync';
 import { useSettings } from '../hooks/useSettings';
-import { rupees, todayIn, weekdayName } from '../lib/format';
+import { countOf, rupees, todayIn, weekdayName } from '../lib/format';
 
 /** HMS-7: the appointment list filtered the way the No-shows count was counted (same as the dashboard tile). */
 export function noShowsQuery(doctorId: number, window: { from: string; to: string }): string {
@@ -132,7 +132,8 @@ export function DoctorDetailPage() {
       <h2>Upcoming appointments</h2>
       {d.outsideAvailability.length > 0 && (
         <p className="warning" role="status">
-          {d.outsideAvailability.length} appointment(s) fall outside the current availability. Reschedule or cancel them.
+          {countOf(d.outsideAvailability.length, 'appointment')} {d.outsideAvailability.length === 1 ? 'falls' : 'fall'} outside the
+          current availability. Reschedule or cancel {d.outsideAvailability.length === 1 ? 'it' : 'them'}.
         </p>
       )}
       {d.status === 'INACTIVE' && d.upcoming.length > 0 && (
