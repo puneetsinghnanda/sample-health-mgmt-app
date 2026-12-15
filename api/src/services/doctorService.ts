@@ -120,6 +120,7 @@ export class DoctorService {
       const repo = new DoctorRepo(tx);
       if (!(await repo.get(id, true))) throw notFound(`Doctor ${formatCode('D', id)} not found`);
       await repo.replaceAvailability(id, blocks);
+      await repo.markAvailabilityChanged(id, this.clock());
     });
     return this.get(id);
   }
@@ -165,10 +166,28 @@ export class DoctorService {
 
   /** HMS-9: today to 6 days ahead in the hospital zone, counted exactly as the day schedule shows each day. */
   private async nextSevenDays(id: number, slotMinutes: number, blocks: AvailabilityBlock[]): Promise<NextDay[]> {
+    return this.daysFrom(id, slotMinutes, blocks, localDay(this.clock(), this.config.timeZone), 7);
+  }
+
+  /** UX-7: `count` consecutive hospital-local days from `from`, counted like the day schedule (booking date strip). */
+  async availabilityDays(id: number, query: Record<string, unknown>): Promise<NextDay[]> {
+    const f = new Fields(query);
+    const from = f.day('from');
+    const rawDays = query.days === undefined || query.days === '' ? 7 : Number(query.days);
+    if (!Number.isInteger(rawDays) || rawDays < 1 || rawDays > 31) f.fail('days', 'must be a whole number from 1 to 31');
+    const count = rawDays;
+    f.done();
+    const repo = new DoctorRepo(this.db);
+    const doctor = await repo.get(id);
+    if (!doctor) throw notFound(`Doctor ${formatCode('D', id)} not found`);
+    const start = from ?? localDay(this.clock(), this.config.timeZone);
+    return this.daysFrom(id, doctor.slotMinutes, await repo.availability(id), start, count);
+  }
+
+  private async daysFrom(id: number, slotMinutes: number, blocks: AvailabilityBlock[], first: string, count: number): Promise<NextDay[]> {
     const tz = this.config.timeZone;
     const now = this.clock();
-    const today = localDay(now, tz);
-    const days = Array.from({ length: 7 }, (_, i) => addDays(today, i));
+    const days = Array.from({ length: count }, (_, i) => addDays(first, i));
     const { start } = dayBounds(days[0]!, tz);
     const { end } = dayBounds(days[days.length - 1]!, tz);
     const appointments = await new AppointmentRepo(this.db).occupyingBetween(id, start, end);

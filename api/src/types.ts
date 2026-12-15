@@ -40,6 +40,8 @@ export interface DoctorSummary {
   feePaise: number;
   slotMinutes: number;
   status: RecordStatus;
+  /** UX-4: when the weekly availability was last changed; null if never. */
+  availabilityChangedAt: string | null;
 }
 
 /** HMS-6: a doctors-list row with the doctor's appointments that start today, except cancelled ones. */
@@ -50,7 +52,7 @@ export interface DoctorListRow extends DoctorSummary {
 export interface AppointmentSummary {
   id: number;
   code: string;
-  doctor: { id: number; code: string; fullName: string };
+  doctor: { id: number; code: string; fullName: string; specialization: string };
   patient: { id: number; code: string; fullName: string };
   startsAt: string;
   endsAt: string;
@@ -126,6 +128,8 @@ export interface AppointmentEvent {
 }
 
 export interface AppointmentDetail extends AppointmentSummary {
+  /** UX-8: the doctor's consultation fee, for the appointments side panel. */
+  feePaise: number;
   reason: string | null;
   cancellationReason: string | null;
   history: AppointmentEvent[];

@@ -11,6 +11,7 @@ import { departmentsRouter } from './routes/departments';
 import { doctorsRouter } from './routes/doctors';
 import { healthRouter } from './routes/health';
 import { patientsRouter } from './routes/patients';
+import { searchRouter } from './routes/search';
 import { specializationsRouter } from './routes/specializations';
 import { createContext } from './services';
 
@@ -30,6 +31,7 @@ export function createApp(db: Database, config: AppConfig, clock?: () => Date): 
   app.use('/api/patients', patientsRouter);
   app.use('/api/appointments', appointmentsRouter);
   app.use('/api/dashboard', dashboardRouter);
+  app.use('/api/search', searchRouter);
   app.use('/api', notFoundHandler);
 
   // Shared environment: the built web app is served from the same origin, with client-side routing.

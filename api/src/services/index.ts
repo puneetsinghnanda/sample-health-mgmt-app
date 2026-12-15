@@ -5,6 +5,7 @@ import { DashboardService } from './dashboardService';
 import { DoctorService } from './doctorService';
 import { PatientService } from './patientService';
 import { ReferenceService } from './referenceService';
+import { SearchService } from './searchService';
 
 export interface Services {
   departments: ReferenceService;
@@ -13,6 +14,7 @@ export interface Services {
   patients: PatientService;
   appointments: AppointmentService;
   dashboard: DashboardService;
+  search: SearchService;
 }
 
 export interface AppContext {
@@ -35,6 +37,7 @@ export function createContext(db: Database, config: AppConfig, clock: () => Date
       patients: new PatientService(db, config, clock),
       appointments: new AppointmentService(db, config, clock),
       dashboard: new DashboardService(db, config, clock),
+      search: new SearchService(db, config, clock),
     },
   };
 }

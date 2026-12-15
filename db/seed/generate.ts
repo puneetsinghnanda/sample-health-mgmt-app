@@ -19,6 +19,8 @@ export interface SeedDoctor {
 export interface SeedPatient {
   id: number; fullName: string; dateOfBirth: string; gender: string; phone: string; email: string;
   bloodGroup: string; allergies: string[]; chronicConditions: string[]; currentMedications: string[];
+  /** When the patient was registered: spread over the previous two years so "new this week" is meaningful. */
+  registeredAt: string;
 }
 export interface SeedAppointment {
   id: number; doctorId: number; patientId: number; startsAt: string; endsAt: string; reason: string;
@@ -125,6 +127,8 @@ export function generateSeed(seed: number = DEFAULT_SEED, anchor: Date = new Dat
       allergies: some(ALLERGIES, 0.1),
       chronicConditions: some(CONDITIONS, 0.12),
       currentMedications: some(MEDICATIONS, 0.1),
+      // Derived from the id (no random draw), so the rest of the seed stays as it was.
+      registeredAt: new Date(anchor.getTime() - ((i * 37) % 700) * 86_400_000 - (i % 11) * 3_600_000).toISOString(),
     });
   }
 

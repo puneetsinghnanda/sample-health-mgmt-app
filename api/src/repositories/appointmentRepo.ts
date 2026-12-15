@@ -6,6 +6,8 @@ interface SummaryRow {
   id: number;
   doctor_id: number;
   doctor_name: string;
+  specialization_name: string;
+  fee_paise: number;
   patient_id: number;
   patient_name: string;
   starts_at: Date;
@@ -19,17 +21,18 @@ interface DetailRow extends SummaryRow {
 }
 
 export const SUMMARY_SELECT = `
-  SELECT a.id, a.doctor_id, d.full_name AS doctor_name, a.patient_id, p.full_name AS patient_name,
+  SELECT a.id, a.doctor_id, d.full_name AS doctor_name, sp.name AS specialization_name, d.fee_paise, a.patient_id, p.full_name AS patient_name,
          a.starts_at, a.ends_at, a.status, a.reason, a.cancellation_reason
     FROM appointment a
     JOIN doctor d ON d.id = a.doctor_id
+    JOIN specialization sp ON sp.id = d.specialization_id
     JOIN patient p ON p.id = a.patient_id`;
 
 export function toSummary(r: SummaryRow): AppointmentSummary {
   return {
     id: r.id,
     code: formatCode('A', r.id),
-    doctor: { id: r.doctor_id, code: formatCode('D', r.doctor_id), fullName: r.doctor_name },
+    doctor: { id: r.doctor_id, code: formatCode('D', r.doctor_id), fullName: r.doctor_name, specialization: r.specialization_name },
     patient: { id: r.patient_id, code: formatCode('P', r.patient_id), fullName: r.patient_name },
     startsAt: r.starts_at.toISOString(),
     endsAt: r.ends_at.toISOString(),
@@ -37,12 +40,16 @@ export function toSummary(r: SummaryRow): AppointmentSummary {
   };
 }
 
+export type StatusCounts = Record<AppointmentStatus | 'ALL', number>;
+
 export interface AppointmentFilter {
   doctorId?: number;
   patientId?: number;
   status?: AppointmentStatus;
   from?: Date;
   to?: Date;
+  /** UX-5: Scheduled appointments whose start time has passed (they need an outcome). */
+  needsOutcomeBefore?: Date;
   limit: number;
   offset: number;
 }
@@ -58,7 +65,7 @@ export interface NewAppointment {
 export class AppointmentRepo {
   constructor(private readonly db: Queryable) {}
 
-  async list(f: AppointmentFilter): Promise<{ items: AppointmentSummary[]; total: number }> {
+  async list(f: AppointmentFilter): Promise<{ items: AppointmentSummary[]; total: number; counts: StatusCounts }> {
     const where: string[] = [];
     const params: unknown[] = [];
     const add = (sql: string, value: unknown): void => {
@@ -67,9 +74,24 @@ export class AppointmentRepo {
     };
     if (f.doctorId !== undefined) add('a.doctor_id = ?', f.doctorId);
     if (f.patientId !== undefined) add('a.patient_id = ?', f.patientId);
-    if (f.status !== undefined) add('a.status = ?', f.status);
     if (f.from !== undefined) add('a.starts_at >= ?', f.from);
     if (f.to !== undefined) add('a.starts_at < ?', f.to);
+    // UX-5: the status chips' counts use every filter except the status itself.
+    const countClause = where.length ? `WHERE ${where.join(' AND ')}` : '';
+    const countRows = (
+      await this.db.query<{ status: AppointmentStatus; n: string }>(
+        `SELECT a.status, count(*) AS n FROM appointment a ${countClause} GROUP BY a.status`, [...params])
+    ).rows;
+    const counts: StatusCounts = { ALL: 0, SCHEDULED: 0, COMPLETED: 0, CANCELLED: 0, NO_SHOW: 0 };
+    for (const r of countRows) {
+      counts[r.status] = Number(r.n);
+      counts.ALL += Number(r.n);
+    }
+    if (f.status !== undefined) add('a.status = ?', f.status);
+    if (f.needsOutcomeBefore !== undefined) {
+      where.push(`a.status = 'SCHEDULED'`);
+      add('a.starts_at <= ?', f.needsOutcomeBefore);
+    }
     const clause = where.length ? `WHERE ${where.join(' AND ')}` : '';
     const total = Number(
       (await this.db.query<{ n: string }>(`SELECT count(*) AS n FROM appointment a ${clause}`, params)).rows[0]?.n ?? 0,
@@ -80,7 +102,7 @@ export class AppointmentRepo {
         [...params, f.limit, f.offset],
       )
     ).rows;
-    return { items: rows.map(toSummary), total };
+    return { items: rows.map(toSummary), total, counts };
   }
 
   async get(id: number, forUpdate = false): Promise<DetailRow | null> {
@@ -107,7 +129,7 @@ export class AppointmentRepo {
         at: e.at.toISOString(),
       }),
     );
-    return { ...toSummary(row), reason: row.reason, cancellationReason: row.cancellation_reason, history };
+    return { ...toSummary(row), feePaise: row.fee_paise, reason: row.reason, cancellationReason: row.cancellation_reason, history };
   }
 
   /** Appointments of one doctor that overlap [from, to), except cancelled ones. */

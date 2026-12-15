@@ -58,6 +58,15 @@ doctorsRouter.put(
   }),
 );
 
+// UX-7: per-day booked / free counts for the booking date strip.
+doctorsRouter.get(
+  '/:id/availability-days',
+  requirePermission('appointments:read'),
+  asyncHandler(async (req, res) => {
+    res.json({ days: await ctx(req).services.doctors.availabilityDays(parseId(req.params.id, 'id'), req.query) });
+  }),
+);
+
 // APT-1 / APT-10: one day of the doctor's slots, booked and free.
 doctorsRouter.get(
   '/:id/slots',

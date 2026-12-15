@@ -12,3 +12,12 @@ dashboardRouter.get(
     res.json(await ctx(req).services.dashboard.get(req.query));
   }),
 );
+
+// UX-2: the doctor-day timeline.
+dashboardRouter.get(
+  '/schedule',
+  requirePermission('dashboard:read'),
+  asyncHandler(async (req, res) => {
+    res.json(await ctx(req).services.dashboard.schedule(req.query));
+  }),
+);
