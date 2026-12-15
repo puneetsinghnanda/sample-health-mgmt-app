@@ -45,35 +45,43 @@ export function PatientDetailPage() {
         </div>
       </div>
       {error && <ErrorBanner message={error} />}
-      <dl className="details">
-        <dt>Date of birth</dt>
-        <dd>{p.dateOfBirth} ({p.age} years)</dd>
-        <dt>Gender</dt>
-        <dd>{GENDER_LABEL[p.gender] ?? p.gender}</dd>
-        <dt>Phone</dt>
-        <dd>{p.phone}</dd>
-        <dt>Email</dt>
-        <dd>{p.email ?? '—'}</dd>
-        <dt>Address</dt>
-        <dd>{p.address ?? '—'}</dd>
-        <dt>Emergency contact</dt>
-        <dd>{[p.emergencyContact.name, p.emergencyContact.phone].filter(Boolean).join(', ') || '—'}</dd>
-      </dl>
-      <h2>Medical history</h2>
-      <dl className="details" aria-label="Medical history">
-        <dt>Blood group</dt>
-        <dd>{h.bloodGroup === 'UNKNOWN' ? 'Unknown' : (h.bloodGroup ?? 'Not recorded')}</dd>
-        <dt>Allergies</dt>
-        <dd>{list(h.allergies)}</dd>
-        <dt>Chronic conditions</dt>
-        <dd>{list(h.chronicConditions)}</dd>
-        <dt>Current medications</dt>
-        <dd>{list(h.currentMedications)}</dd>
-        <dt>Notes</dt>
-        <dd className="prewrap">{h.notes ?? '—'}</dd>
-      </dl>
-      <h2>Appointments</h2>
-      <AppointmentTable items={p.appointments} hide="patient" />
+      <div className="card">
+        <div className="card-section">
+          <dl className="details">
+            <dt>Date of birth</dt>
+            <dd>{p.dateOfBirth} ({p.age} years)</dd>
+            <dt>Gender</dt>
+            <dd>{GENDER_LABEL[p.gender] ?? p.gender}</dd>
+            <dt>Phone</dt>
+            <dd>{p.phone}</dd>
+            <dt>Email</dt>
+            <dd>{p.email ?? '—'}</dd>
+            <dt>Address</dt>
+            <dd>{p.address ?? '—'}</dd>
+            <dt>Emergency contact</dt>
+            <dd>{[p.emergencyContact.name, p.emergencyContact.phone].filter(Boolean).join(', ') || '—'}</dd>
+          </dl>
+        </div>
+        <div className="card-section">
+          <h2>Medical history</h2>
+          <dl className="details" aria-label="Medical history">
+            <dt>Blood group</dt>
+            <dd>{h.bloodGroup === 'UNKNOWN' ? 'Unknown' : (h.bloodGroup ?? 'Not recorded')}</dd>
+            <dt>Allergies</dt>
+            <dd>{list(h.allergies)}</dd>
+            <dt>Chronic conditions</dt>
+            <dd>{list(h.chronicConditions)}</dd>
+            <dt>Current medications</dt>
+            <dd>{list(h.currentMedications)}</dd>
+            <dt>Notes</dt>
+            <dd className="prewrap">{h.notes ?? '—'}</dd>
+          </dl>
+        </div>
+        <div className="card-section">
+          <h2>Appointments</h2>
+          <AppointmentTable items={p.appointments} hide="patient" />
+        </div>
+      </div>
     </section>
   );
 }

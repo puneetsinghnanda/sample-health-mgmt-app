@@ -11,16 +11,6 @@ export function rupees(paise: number): string {
   return `₹${(paise / 100).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 }
 
-/** A count with en-IN grouping (1,477 and 1,47,700), as rupees use (HMS-49 REQ-16). */
-export function formatCount(n: number): string {
-  return n.toLocaleString('en-IN');
-}
-
-/** "1 appointment", "1,477 appointments": grouped count plus the right plural (HMS-49 REQ-16, REQ-17). */
-export function countOf(n: number, singular: string, plural = `${singular}s`): string {
-  return `${formatCount(n)} ${n === 1 ? singular : plural}`;
-}
-
 /** "500" or "500.50" rupees to integer paise, or null when not a valid amount. */
 export function toPaise(value: string): number | null {
   const t = value.trim();

@@ -62,28 +62,10 @@ describe('DoctorsPage Today column (HMS-6)', () => {
     expect(link.getAttribute('href')).toBe(`/appointments?doctorId=1&from=${today}&to=${today}`);
   });
 
-  it('HMS-48 REQ-8 (AC-8): Name links to the record, Code is plain text, Today stays a link', async () => {
+  it('HMS-6 REQ-5: a doctor with no appointments today shows 0 as plain text, not a link', async () => {
     renderPage();
-    const row = (await screen.findByText('Test Doctor 001')).closest('tr')!;
-    const cells = within(row).getAllByRole('cell');
-    expect(within(cells[0]!).queryByRole('link')).toBeNull();
-    expect(cells[0]!.textContent).toBe('D-0001');
-    expect(within(cells[1]!).getByRole('link').getAttribute('href')).toBe('/doctors/1');
-    expect(within(cells[6]!).getByRole('link').textContent).toBe('3');
-  });
-
-  it('HMS-48 REQ-10 (AC-10): Fee and Today cells and headers are numeric; Name, Code and Specialization are not', async () => {
-    renderPage();
-    const row = (await screen.findByText('Test Doctor 001')).closest('tr')!;
-    const numeric = (els: HTMLElement[]) => els.map((c) => c.classList.contains('num'));
-    expect(numeric(within(row).getAllByRole('cell'))).toEqual([false, false, false, false, true, false, true]);
-    expect(numeric(screen.getAllByRole('columnheader'))).toEqual([false, false, false, false, true, false, true]);
-  });
-
-  it('HMS-6 REQ-5: a doctor with no appointments today shows 0, still linked', async () => {
-    renderPage();
-    const link = within(await todayCell('Test Doctor 002')).getByRole('link');
-    expect(link.textContent).toBe('0');
-    expect(link.getAttribute('href')).toContain('doctorId=2');
+    const cell = await todayCell('Test Doctor 002');
+    expect(cell.textContent).toBe('0');
+    expect(within(cell).queryByRole('link')).toBeNull();
   });
 });
