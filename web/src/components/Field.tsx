@@ -6,11 +6,12 @@ interface Props {
   error?: string;
   hint?: ReactNode;
   required?: boolean;
+  optional?: boolean;
   children: ReactElement;
 }
 
 /** A labelled form control with its field error (PRD NFR-8: labelled fields). */
-export function Field({ label, error, hint, required, children }: Props) {
+export function Field({ label, error, hint, required, optional, children }: Props) {
   const id = useId();
   const errorId = `${id}-error`;
   const control = isValidElement<Record<string, unknown>>(children)
@@ -21,6 +22,7 @@ export function Field({ label, error, hint, required, children }: Props) {
       <label htmlFor={id}>
         {label}
         {required && <span aria-hidden="true"> *</span>}
+        {optional && <span className="label-optional"> (optional)</span>}
       </label>
       {control}
       {hint && <small className="muted">{hint}</small>}
