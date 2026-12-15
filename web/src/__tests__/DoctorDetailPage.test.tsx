@@ -93,6 +93,23 @@ describe('DoctorDetailPage Next 7 days (HMS-9)', () => {
     expect(within(rows[0]!).getAllByRole('cell').map((c) => c.textContent)).toEqual(['2026-10-19', '1', '2']);
   });
 
+  it('HMS-48 REQ-10 (AC-10): Booked and Free cells and headers are numeric; the date is not', async () => {
+    renderPage({ ...DOCTOR, nextSevenDays: WEEK });
+    const rows = await nextRows();
+    expect(within(rows[3]!).getAllByRole('cell').map((c) => [c.textContent, c.classList.contains('num')]))
+      .toEqual([['2026-10-22', false], ['3', true], ['4', true]]);
+    const table = rows[0]!.closest('table')!;
+    expect(within(table).getAllByRole('columnheader').map((h) => h.classList.contains('num'))).toEqual([false, true, true]);
+  });
+
+  it('HMS-48 REQ-10 edge (AC-10): a day that is not available keeps one plain cell, not numeric', async () => {
+    renderPage({ ...DOCTOR, nextSevenDays: WEEK });
+    const rows = await nextRows();
+    const cells = within(rows[2]!).getAllByRole('cell');
+    expect(cells[1]!.textContent).toBe('Not available');
+    expect(cells[1]!.classList.contains('num')).toBe(false);
+  });
+
   it('HMS-9 REQ-6: a day with no free slots left shows 0, not "Not available"', async () => {
     renderPage({ ...DOCTOR, nextSevenDays: WEEK });
     const rows = await nextRows();
