@@ -778,3 +778,6 @@ fieldset { border-color: var(--line); border-radius: 10px; }
 .stack { line-height: 1.3; }
 td { line-height: 1.35; }
 .filterbar { width: 100%; }
+form.card.filterbar { max-width: none; }
+h1 { margin: 0 0 20px; }
+.page-head h1, .profile-line h1 { margin: 0; }

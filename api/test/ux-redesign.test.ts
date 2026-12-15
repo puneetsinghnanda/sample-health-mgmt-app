@@ -138,7 +138,7 @@ describe.skipIf(!pgAvailable())('UX redesign API', () => {
     expect(days).toHaveLength(7);
     expect(days[0]).toEqual({ date: MONDAY, available: true, booked: 1, free: 7 });
     expect(days[5]).toEqual({ date: '2026-10-24', available: false, booked: null, free: null });
-    expect(days[6].available).toBe(false);
+    expect(days[6]?.available).toBe(false);
     expect((await request(app).get('/api/doctors/1/availability-days?days=99')).status).toBe(400);
     expect((await request(app).get('/api/doctors/999/availability-days')).status).toBe(404);
   });

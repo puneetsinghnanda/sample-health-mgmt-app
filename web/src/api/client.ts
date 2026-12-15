@@ -1,5 +1,5 @@
 import type {
-  AppointmentDetail, AppointmentSummary, AvailabilityBlock, Dashboard, DaySchedule, DoctorDetail, DoctorListRow, DoctorSummary, Page,
+  AppointmentDetail, AvailabilityBlock, Dashboard, DaySchedule, DoctorDetail, DoctorListRow, DoctorSummary, Page,
   PatientDetail, PatientListItem, Period, RefEntry, Settings, AppointmentPage, DashboardSchedule, NextDay, SearchResults,
 } from './types';
 
