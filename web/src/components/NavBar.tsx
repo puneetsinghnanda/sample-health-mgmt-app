@@ -1,5 +1,9 @@
 import type { ReactNode } from 'react';
-import { NavLink } from 'react-router-dom';
+import { NavLink, useLocation } from 'react-router-dom';
+import { api } from '../api/client';
+import { useAsync } from '../hooks/useAsync';
+import { useSettings } from '../hooks/useSettings';
+import { todayIn } from '../lib/format';
 
 function Icon({ children }: { children: ReactNode }) {
   return (
@@ -9,16 +13,35 @@ function Icon({ children }: { children: ReactNode }) {
   );
 }
 
+/** "Asia/Kolkata" with its short zone name, e.g. "Asia/Kolkata · IST". */
+function zoneLabel(timeZone: string): string {
+  try {
+    const short = new Intl.DateTimeFormat('en-GB', { timeZone, timeZoneName: 'short' }).formatToParts(new Date()).find((p) => p.type === 'timeZoneName')?.value;
+    return short ? `${timeZone} · ${short.replace('GMT+5:30', 'IST')}` : timeZone;
+  } catch {
+    return timeZone;
+  }
+}
+
+/** UX-9: the dark sidebar. The Appointments badge is today's appointments (any status except Cancelled, as DSH-3). */
 export function NavBar() {
+  const { timeZone } = useSettings();
+  const today = todayIn(timeZone);
+  const { pathname } = useLocation();
+  const count = useAsync(() => api.appointments({ from: today, to: today }), `${today}:${pathname}`);
+  const todayCount = count.data ? count.data.counts.ALL - count.data.counts.CANCELLED : undefined;
   return (
     <header className="sidebar">
       <div className="brand">
         <span className="brand-mark" aria-hidden="true">
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#ffffff" strokeWidth="2.5" strokeLinecap="round">
-            <path d="M12 5v14M5 12h14" />
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth="3" strokeLinecap="round">
+            <path d="M12 4v16M4 12h16" />
           </svg>
         </span>
-        <strong>Hospital Management</strong>
+        <div className="brand-text">
+          <strong>Hospital Management</strong>
+          <span>Front desk</span>
+        </div>
       </div>
       <nav aria-label="Main">
         <NavLink to="/" end>
@@ -35,7 +58,8 @@ export function NavBar() {
             <rect x="3" y="5" width="18" height="16" rx="2" />
             <path d="M3 10h18M8 3v4M16 3v4" />
           </Icon>
-          Appointments
+          <span className="nav-grow">Appointments</span>
+          {todayCount !== undefined && todayCount > 0 && <span className="nav-badge" title="Appointments today">{todayCount}</span>}
         </NavLink>
         <NavLink to="/patients">
           <Icon>
@@ -51,13 +75,27 @@ export function NavBar() {
           </Icon>
           Doctors
         </NavLink>
-        <NavLink to="/settings">
+        <span className="nav-group">Admin</span>
+        <NavLink to="/settings/departments">
           <Icon>
-            <path d="M4 21V5l8-2 8 2v16M9 21v-5h6v5M9 9h.01M15 9h.01M9 13h.01M15 13h.01" />
+            <path d="M4 21V5l8-2 8 2v16M9 21v-5h6v5" />
           </Icon>
-          Departments &amp; specializations
+          Departments
+        </NavLink>
+        <NavLink to="/settings/specializations">
+          <Icon>
+            <path d="M4 6h16M4 12h10M4 18h7" />
+          </Icon>
+          Specializations
         </NavLink>
       </nav>
+      <div className="sidebar-foot">
+        <span className="avatar-sm" aria-hidden="true">FD</span>
+        <div>
+          <strong>Front desk staff</strong>
+          <span>{zoneLabel(timeZone)}</span>
+        </div>
+      </div>
     </header>
   );
 }

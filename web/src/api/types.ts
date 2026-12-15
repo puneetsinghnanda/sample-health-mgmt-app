@@ -39,6 +39,8 @@ export interface DoctorSummary {
   feePaise: number;
   slotMinutes: number;
   status: RecordStatus;
+  /** UX-4: when the weekly availability was last changed; null if never. */
+  availabilityChangedAt: string | null;
 }
 
 export interface DoctorListRow extends DoctorSummary {
@@ -48,7 +50,7 @@ export interface DoctorListRow extends DoctorSummary {
 export interface AppointmentSummary {
   id: number;
   code: string;
-  doctor: { id: number; code: string; fullName: string };
+  doctor: { id: number; code: string; fullName: string; specialization: string };
   patient: { id: number; code: string; fullName: string };
   startsAt: string;
   endsAt: string;
@@ -112,6 +114,8 @@ export interface PatientDetail extends PatientSummary {
 }
 
 export interface AppointmentDetail extends AppointmentSummary {
+  /** UX-8: the doctor's consultation fee. */
+  feePaise: number;
   reason: string | null;
   cancellationReason: string | null;
   history: Array<{ event: string; fromStartsAt: string | null; toStartsAt: string | null; note: string | null; actor: string; at: string }>;
@@ -135,9 +139,70 @@ export interface DaySchedule {
 
 export type Period = 'today' | '7d' | '30d';
 
+export type AttentionItem =
+  | { kind: 'NEEDS_OUTCOME'; count: number }
+  | { kind: 'INACTIVE_DOCTOR'; doctorId: number; doctorName: string; count: number; todayCount: number }
+  | { kind: 'OUTSIDE_AVAILABILITY'; doctorId: number; doctorName: string; count: number; changedAt: string | null };
+
 export interface Dashboard {
   today: string;
   period: { name: Period; from: string; to: string };
   totals: { patients: number; doctors: number; appointmentsToday: number; upcoming: number; completed: number; cancelled: number; noShows: number };
+  /** UX-1 */
+  insights: {
+    newPatients7d: number;
+    doctorsAvailableToday: number;
+    departments: number;
+    todayBreakdown: { completed: number; noShows: number; scheduled: number };
+    upcomingByDay: Array<{ date: string; count: number }>;
+    busiestDay: string | null;
+  };
+  /** UX-3 */
+  attention: AttentionItem[];
   next: AppointmentSummary[];
+}
+
+/** UX-2 */
+export interface ScheduleAppointment {
+  id: number;
+  code: string;
+  patientName: string;
+  startMinute: number;
+  endMinute: number;
+  status: AppointmentStatus;
+}
+
+export interface ScheduleDoctor {
+  id: number;
+  code: string;
+  fullName: string;
+  specialization: string;
+  status: RecordStatus;
+  blocks: Array<{ startMinute: number; endMinute: number }>;
+  appointments: ScheduleAppointment[];
+  booked: number;
+  toReschedule: number;
+}
+
+export interface DashboardSchedule {
+  date: string;
+  startMinute: number;
+  endMinute: number;
+  nowMinute: number | null;
+  totalDoctors: number;
+  doctors: ScheduleDoctor[];
+}
+
+/** UX-5 */
+export type StatusCounts = Record<AppointmentStatus | 'ALL', number>;
+export interface AppointmentPage extends Page<AppointmentSummary> {
+  counts: StatusCounts;
+}
+
+/** UX-6 */
+export interface SearchResults {
+  q: string;
+  patients: Array<{ id: number; code: string; fullName: string; age: number; gender: string; status: RecordStatus }>;
+  doctors: Array<{ id: number; code: string; fullName: string; specialization: string; status: RecordStatus }>;
+  appointments: Array<{ id: number; code: string; patientName: string; doctorName: string; startsAt: string; status: AppointmentStatus }>;
 }

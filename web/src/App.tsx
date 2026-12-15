@@ -1,4 +1,4 @@
-import { Route, Routes } from 'react-router-dom';
+import { Navigate, Route, Routes } from 'react-router-dom';
 import { api } from './api/client';
 import { Layout } from './components/Layout';
 import { useAsync } from './hooks/useAsync';
@@ -34,7 +34,9 @@ export function App() {
           <Route path="/appointments" element={<AppointmentsPage />} />
           <Route path="/appointments/new" element={<BookAppointmentPage />} />
           <Route path="/appointments/:id" element={<AppointmentDetailPage />} />
-          <Route path="/settings" element={<SettingsPage />} />
+          <Route path="/settings" element={<Navigate to="/settings/departments" replace />} />
+          <Route path="/settings/departments" element={<SettingsPage kind="departments" />} />
+          <Route path="/settings/specializations" element={<SettingsPage kind="specializations" />} />
           <Route path="*" element={<NotFoundPage />} />
         </Route>
       </Routes>

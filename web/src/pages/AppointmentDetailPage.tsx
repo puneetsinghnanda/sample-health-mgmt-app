@@ -4,20 +4,11 @@ import { api } from '../api/client';
 import type { AppointmentDetail } from '../api/types';
 import { ErrorBanner } from '../components/ErrorBanner';
 import { SkeletonDetail } from '../components/Loading';
-import { SlotPicker } from '../components/SlotPicker';
+import { Cancel, EVENT_LABEL, Reschedule } from '../components/AppointmentActions';
 import { StatusBadge } from '../components/StatusBadge';
 import { useAsync } from '../hooks/useAsync';
 import { useSettings } from '../hooks/useSettings';
-import { dateTime, todayIn } from '../lib/format';
-import { DatePicker } from '../components/DatePicker';
-
-const EVENT_LABEL: Record<string, string> = {
-  BOOKED: 'Booked',
-  RESCHEDULED: 'Rescheduled',
-  CANCELLED: 'Cancelled',
-  COMPLETED: 'Marked completed',
-  NO_SHOW: 'Marked no-show',
-};
+import { dateTime } from '../lib/format';
 
 /** APT-5 reschedule, APT-6 cancel, APT-7 complete / no-show, APT-11 history. */
 export function AppointmentDetailPage() {
@@ -107,37 +98,5 @@ export function AppointmentDetailPage() {
         </div>
       </div>
     </section>
-  );
-}
-
-function Reschedule({ appointment, onDone }: { appointment: AppointmentDetail; onDone: (start: string) => void }) {
-  const { timeZone } = useSettings();
-  const [date, setDate] = useState(todayIn(timeZone, new Date(appointment.startsAt)));
-  const [start, setStart] = useState<string>();
-  const day = useAsync(() => api.schedule(appointment.doctor.id, date), date);
-  return (
-    <fieldset className="panel">
-      <legend>Reschedule with {appointment.doctor.fullName}</legend>
-      <label>
-        Date <DatePicker aria-label="Date" value={date} min={todayIn(timeZone)} onChange={(v) => v && setDate(v)} />
-      </label>
-      {day.data && <SlotPicker slots={day.data.slots} selected={start} onSelect={setStart} />}
-      <button type="button" disabled={!start} onClick={() => start && onDone(start)}>Move to this slot</button>
-    </fieldset>
-  );
-}
-
-function Cancel({ onDone }: { onDone: (reason: string) => void }) {
-  const [reason, setReason] = useState('');
-  return (
-    <fieldset className="panel">
-      <legend>Cancel appointment</legend>
-      <label>
-        Reason (required) <input value={reason} maxLength={300} onChange={(e) => setReason(e.target.value)} />
-      </label>
-      <button type="button" className="danger" disabled={!reason.trim()} onClick={() => onDone(reason.trim())}>
-        Cancel appointment
-      </button>
-    </fieldset>
   );
 }

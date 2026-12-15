@@ -33,36 +33,30 @@ export function SkeletonTable({ columns, rows = 8 }: { columns: string[]; rows?:
   );
 }
 
-/** Dashboard: the two stat-tile groups and the "Next appointments" card. */
-export function SkeletonDashboard({ columns }: { columns: string[] }) {
-  const tile = (key: number) => (
-    <div className="tile skel-tile" key={key}>
+/** Dashboard: the four KPI cards, the timeline card and the "Up next" / side cards. */
+export function SkeletonDashboard() {
+  const kpi = (key: number) => (
+    <div className="kpi skel-tile" key={key}>
       <Bar width={WIDTHS[key % WIDTHS.length]} />
       <Bar className="skel-value" />
+      <Bar width="60%" />
     </div>
   );
   return (
     <Status className="skel-dash">
-      <div className="tile-groups">
-        <div className="tile-group tile-group-3">
-          <Bar className="skel-small" width="64px" />
-          <div className="tiles">{[0, 1, 2].map(tile)}</div>
-        </div>
-        <div className="tile-group tile-group-4">
-          <Bar className="skel-small" width="80px" />
-          <div className="tiles">{[3, 4, 5, 6].map(tile)}</div>
-        </div>
+      <div className="kpis">{[0, 1, 2, 3].map(kpi)}</div>
+      <div className="card skel-block">
+        <Bar className="skel-heading" width="160px" />
+        {[0, 1, 2, 3].map((i) => <Bar key={i} className="skel-input" />)}
       </div>
-      <div className="card">
-        <div className="card-head">
-          <Bar className="skel-heading" width="160px" />
+      <div className="dash-split">
+        <div className="card skel-block">
+          <Bar className="skel-heading" width="120px" />
+          {[0, 1, 2, 3, 4].map((i) => <Bar key={i} width={WIDTHS[i]} />)}
         </div>
-        <div className="card-body">
-          <div className="table-wrap">
-            <div className="table-scroll">
-              <SkeletonRows columns={columns} rows={5} />
-            </div>
-          </div>
+        <div className="dash-side">
+          <div className="card skel-block"><Bar className="skel-heading" width="100px" /><Bar className="skel-input" /></div>
+          <div className="card skel-block"><Bar className="skel-heading" width="140px" /><Bar /><Bar /></div>
         </div>
       </div>
     </Status>
