@@ -2,7 +2,6 @@ import { useState, type FormEvent } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { api, ApiError } from '../api/client';
 import { ErrorBanner } from '../components/ErrorBanner';
-import { ErrorSummary, fieldId } from '../components/ErrorSummary';
 import { Field } from '../components/Field';
 import { Picker } from '../components/Picker';
 import { SlotPicker } from '../components/SlotPicker';
@@ -10,10 +9,7 @@ import { useAsync } from '../hooks/useAsync';
 import { useSettings } from '../hooks/useSettings';
 import { todayIn } from '../lib/format';
 
-/** HMS-49 REQ-9: field keys to labels, in form order, for the error summary. */
-const LABELS = { doctorId: 'Doctor', patientId: 'Patient', date: 'Date', startsAt: 'Time', reason: 'Reason for visit' };
-
-const numberOrUndefined =(v: string | null) => (v ? Number(v) : undefined);
+const numberOrUndefined = (v: string | null) => (v ? Number(v) : undefined);
 
 /** APT-1: choose a doctor, a patient, a date and one of the free slots. */
 export function BookAppointmentPage() {
@@ -60,9 +56,8 @@ export function BookAppointmentPage() {
       const appt = await api.book({ doctorId, patientId, startsAt: start, reason });
       navigate(`/appointments/${appt.id}`);
     } catch (err) {
-      // HMS-49 REQ-9: field errors go to the summary and the fields; the banner keeps only the rest.
-      if (err instanceof ApiError && Object.keys(err.fields).length > 0) setFields(err.fields);
-      else setError(err instanceof Error ? err.message : String(err));
+      if (err instanceof ApiError) setFields(err.fields);
+      setError(err instanceof Error ? err.message : String(err));
     } finally {
       setSaving(false);
     }
@@ -72,12 +67,8 @@ export function BookAppointmentPage() {
     <section>
       <h1>Book appointment</h1>
       {error && <ErrorBanner message={error} />}
-      <ErrorSummary errors={fields} labels={LABELS} />
-      <form className="form" onSubmit={submit} noValidate>
-        <fieldset className="form-section">
-        <legend>Who</legend>
+      <form className="form card card-pad" onSubmit={submit} noValidate>
         <Picker
-          id={fieldId('doctorId')}
           label="Doctor"
           value={doctorId}
           selectedLabel={labels.doctor}
@@ -92,7 +83,6 @@ export function BookAppointmentPage() {
           }}
         />
         <Picker
-          id={fieldId('patientId')}
           label="Patient"
           value={patientId}
           selectedLabel={labels.patient}
@@ -105,26 +95,19 @@ export function BookAppointmentPage() {
             setLabels((l) => ({ ...l, patient: label }));
           }}
         />
-        </fieldset>
-        <fieldset className="form-section">
-        <legend>When</legend>
-        <Field label="Date" required id={fieldId('date')}>
+        <Field label="Date" required>
           <input type="date" value={date} min={todayIn(timeZone)} onChange={(e) => { if (e.target.value) { setDate(e.target.value); setStart(undefined); } }} />
         </Field>
-        <fieldset id={fieldId('startsAt')} tabIndex={-1}>
+        <fieldset>
           <legend>Time</legend>
           {!doctorId && <p className="muted">Choose a doctor to see free slots.</p>}
           {day.error && <ErrorBanner message={day.error} />}
           {day.data && <SlotPicker slots={day.data.slots} selected={start} onSelect={setStart} />}
           {fields.startsAt && <small className="field-error">{fields.startsAt}</small>}
         </fieldset>
-        </fieldset>
-        <fieldset className="form-section">
-        <legend>Details</legend>
-        <Field label="Reason for visit" error={fields.reason} id={fieldId('reason')}>
+        <Field label="Reason for visit" error={fields.reason}>
           <input value={reason} maxLength={300} onChange={(e) => setReason(e.target.value)} />
         </Field>
-        </fieldset>
         <div className="actions">
           <button type="submit" disabled={saving}>{saving ? 'Booking…' : 'Book'}</button>
           <button type="button" className="secondary" onClick={() => navigate(-1)}>Cancel</button>

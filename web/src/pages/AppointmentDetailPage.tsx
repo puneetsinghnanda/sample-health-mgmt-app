@@ -52,51 +52,59 @@ export function AppointmentDetailPage() {
         </h1>
       </div>
       {error && <ErrorBanner message={error} />}
-      <dl className="details">
-        <dt>When</dt>
-        <dd>{dateTime(a.startsAt, timeZone)} – {dateTime(a.endsAt, timeZone).split(', ').pop()}</dd>
-        <dt>Doctor</dt>
-        <dd><Link to={`/doctors/${a.doctor.id}`}>{a.doctor.fullName}</Link></dd>
-        <dt>Patient</dt>
-        <dd><Link to={`/patients/${a.patient.id}`}>{a.patient.fullName}</Link></dd>
-        <dt>Reason for visit</dt>
-        <dd>{a.reason ?? '—'}</dd>
-        {a.cancellationReason && (
-          <>
-            <dt>Cancellation reason</dt>
-            <dd>{a.cancellationReason}</dd>
-          </>
-        )}
-      </dl>
-
-      {scheduled ? (
-        <div className="actions">
-          <button type="button" onClick={() => setMode('reschedule')}>Reschedule</button>
-          <button type="button" className="secondary" onClick={() => setMode('cancel')}>Cancel appointment</button>
-          <button type="button" className="secondary" disabled={!started} title={started ? undefined : 'Available once the start time has passed'}
-            onClick={() => void act(() => api.complete(a.id))}>Mark completed</button>
-          <button type="button" className="secondary" disabled={!started} title={started ? undefined : 'Available once the start time has passed'}
-            onClick={() => void act(() => api.noShow(a.id))}>Mark no-show</button>
-        </div>
-      ) : (
-        <p className="muted">This appointment is closed and can no longer be changed.</p>
-      )}
-
-      {mode === 'reschedule' && <Reschedule appointment={a} onDone={(start) => void act(() => api.reschedule(a.id, start))} />}
-      {mode === 'cancel' && <Cancel onDone={(reason) => void act(() => api.cancel(a.id, reason))} />}
-
-      <h2>History</h2>
-      <ol className="history">
-        {a.history.map((e, i) => (
-          <li key={i}>
-            <strong>{EVENT_LABEL[e.event] ?? e.event}</strong> · {dateTime(e.at, timeZone)} by {e.actor}
-            {e.event === 'RESCHEDULED' && e.fromStartsAt && e.toStartsAt && (
-              <> · from {dateTime(e.fromStartsAt, timeZone)} to {dateTime(e.toStartsAt, timeZone)}</>
+      <div className="card">
+        <div className="card-section">
+          <dl className="details">
+            <dt>When</dt>
+            <dd>{dateTime(a.startsAt, timeZone)} – {dateTime(a.endsAt, timeZone).split(', ').pop()}</dd>
+            <dt>Doctor</dt>
+            <dd><Link to={`/doctors/${a.doctor.id}`}>{a.doctor.fullName}</Link></dd>
+            <dt>Patient</dt>
+            <dd><Link to={`/patients/${a.patient.id}`}>{a.patient.fullName}</Link></dd>
+            <dt>Reason for visit</dt>
+            <dd>{a.reason ?? '—'}</dd>
+            {a.cancellationReason && (
+              <>
+                <dt>Cancellation reason</dt>
+                <dd>{a.cancellationReason}</dd>
+              </>
             )}
-            {e.note && <> · {e.note}</>}
-          </li>
-        ))}
-      </ol>
+          </dl>
+        </div>
+
+        <div className="card-section">
+          {scheduled ? (
+            <div className="actions">
+              <button type="button" onClick={() => setMode('reschedule')}>Reschedule</button>
+              <button type="button" className="secondary" onClick={() => setMode('cancel')}>Cancel appointment</button>
+              <button type="button" className="secondary" disabled={!started} title={started ? undefined : 'Available once the start time has passed'}
+                onClick={() => void act(() => api.complete(a.id))}>Mark completed</button>
+              <button type="button" className="secondary" disabled={!started} title={started ? undefined : 'Available once the start time has passed'}
+                onClick={() => void act(() => api.noShow(a.id))}>Mark no-show</button>
+            </div>
+          ) : (
+            <p className="muted closed-note">This appointment is closed and can no longer be changed.</p>
+          )}
+
+          {mode === 'reschedule' && <Reschedule appointment={a} onDone={(start) => void act(() => api.reschedule(a.id, start))} />}
+          {mode === 'cancel' && <Cancel onDone={(reason) => void act(() => api.cancel(a.id, reason))} />}
+        </div>
+
+        <div className="card-section">
+          <h2>History</h2>
+          <ol className="history">
+            {a.history.map((e, i) => (
+              <li key={i}>
+                <strong>{EVENT_LABEL[e.event] ?? e.event}</strong> · {dateTime(e.at, timeZone)} by {e.actor}
+                {e.event === 'RESCHEDULED' && e.fromStartsAt && e.toStartsAt && (
+                  <> · from {dateTime(e.fromStartsAt, timeZone)} to {dateTime(e.toStartsAt, timeZone)}</>
+                )}
+                {e.note && <> · {e.note}</>}
+              </li>
+            ))}
+          </ol>
+        </div>
+      </div>
     </section>
   );
 }

@@ -3,9 +3,10 @@ import { api } from '../api/client';
 import { AppointmentTable } from '../components/AppointmentTable';
 import { ErrorBanner } from '../components/ErrorBanner';
 import { Loading } from '../components/Loading';
+import { PlusIcon } from '../components/PlusIcon';
 import { Pagination } from '../components/Pagination';
 import { useAsync } from '../hooks/useAsync';
-import { countOf, STATUS_LABEL } from '../lib/format';
+import { STATUS_LABEL } from '../lib/format';
 
 /** APT-9: appointments for a doctor or patient, by date range and status, ordered by start. */
 export function AppointmentsPage() {
@@ -23,33 +24,46 @@ export function AppointmentsPage() {
   };
 
   return (
-    <section>
+    <section className="page-fill">
       <div className="page-head">
-        <h1>Appointments</h1>
-        <Link className="button" to="/appointments/new">Book appointment</Link>
+        <div>
+          <h1>Appointments</h1>
+          {list.data && <p className="page-sub">{countLabel(list.data.total)}</p>}
+        </div>
+        <Link className="button" to="/appointments/new"><PlusIcon />Book appointment</Link>
       </div>
-      <form className="filters" onSubmit={(e) => e.preventDefault()}>
-        <select aria-label="Status" value={filters.status ?? ''} onChange={(e) => set('status', e.target.value)}>
-          <option value="">Any status</option>
-          {Object.entries(STATUS_LABEL).map(([v, l]) => <option key={v} value={v}>{l}</option>)}
-        </select>
-        <label>From <input type="date" value={filters.from ?? ''} onChange={(e) => set('from', e.target.value)} /></label>
-        <label>To <input type="date" value={filters.to ?? ''} onChange={(e) => set('to', e.target.value)} /></label>
-        {(filters.doctorId || filters.patientId) && (
-          <button type="button" className="link" onClick={() => setParams(new URLSearchParams())}>
-            Clear doctor / patient filter
-          </button>
-        )}
-      </form>
-      {list.error && <ErrorBanner message={list.error} />}
-      {list.loading && !list.data && <Loading />}
-      {list.data && (
-        <>
-          <p className="muted">{countOf(list.data.total, 'appointment')}</p>
-          <AppointmentTable items={list.data.items} />
-          <Pagination page={list.data.page} pageSize={list.data.page_size} total={list.data.total} onPage={(p) => set('page', String(p))} />
-        </>
-      )}
+      <section className="card" aria-label="Appointment list">
+        <form className="card-filters" onSubmit={(e) => e.preventDefault()}>
+          <label className="filter">
+            Status
+            <select aria-label="Status" value={filters.status ?? ''} onChange={(e) => set('status', e.target.value)}>
+              <option value="">Any status</option>
+              {Object.entries(STATUS_LABEL).map(([v, l]) => <option key={v} value={v}>{l}</option>)}
+            </select>
+          </label>
+          <label className="filter">From <input type="date" value={filters.from ?? ''} onChange={(e) => set('from', e.target.value)} /></label>
+          <label className="filter">To <input type="date" value={filters.to ?? ''} onChange={(e) => set('to', e.target.value)} /></label>
+          {(filters.doctorId || filters.patientId) && (
+            <button type="button" className="link" onClick={() => setParams(new URLSearchParams())}>
+              Clear doctor / patient filter
+            </button>
+          )}
+        </form>
+        <div className="card-body">
+          {list.error && <ErrorBanner message={list.error} />}
+          {list.loading && !list.data && <Loading />}
+          {list.data && (
+            <>
+              <AppointmentTable items={list.data.items} />
+              <Pagination page={list.data.page} pageSize={list.data.page_size} total={list.data.total} onPage={(p) => set('page', String(p))} />
+            </>
+          )}
+        </div>
+      </section>
     </section>
   );
+}
+
+function countLabel(total: number): string {
+  return total === 1 ? '1 appointment' : `${total.toLocaleString('en-IN')} appointments`;
 }

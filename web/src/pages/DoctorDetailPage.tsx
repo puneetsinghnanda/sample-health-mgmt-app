@@ -7,7 +7,7 @@ import { Loading } from '../components/Loading';
 import { StatusBadge } from '../components/StatusBadge';
 import { useAsync } from '../hooks/useAsync';
 import { useSettings } from '../hooks/useSettings';
-import { countOf, rupees, todayIn, weekdayName } from '../lib/format';
+import { rupees, todayIn, weekdayName } from '../lib/format';
 
 /** HMS-7: the appointment list filtered the way the No-shows count was counted (same as the dashboard tile). */
 export function noShowsQuery(doctorId: number, window: { from: string; to: string }): string {
@@ -64,126 +64,145 @@ export function DoctorDetailPage() {
         </div>
       </div>
       {error && <ErrorBanner message={error} />}
-      {d.appointmentCount > 0 && d.status === 'ACTIVE' && (
-        <p className="muted">This doctor has appointments, so they can be set Inactive (Edit) but not deleted.</p>
-      )}
-      <dl className="details">
-        <dt>Specialization</dt>
-        <dd>{d.specialization.name}{d.specialization.status === 'INACTIVE' && ' (Inactive)'}</dd>
-        <dt>Department</dt>
-        <dd>{d.department.name}{d.department.status === 'INACTIVE' && ' (Inactive)'}</dd>
-        <dt>Phone</dt>
-        <dd>{d.phone}</dd>
-        <dt>Email</dt>
-        <dd>{d.email ?? '—'}</dd>
-        <dt>Consultation fee</dt>
-        <dd>{rupees(d.feePaise)}</dd>
-        <dt>Slot length</dt>
-        <dd>{d.slotMinutes} minutes</dd>
-        <dt>No-shows (last 30 days)</dt>
-        <dd>
-          <Link to={`/appointments?${noShowsQuery(d.id, d.noShowsWindow)}`}>{d.noShowsLast30Days}</Link>
-        </dd>
-      </dl>
+      <div className="card">
+        <div className="card-section">
+          {d.appointmentCount > 0 && d.status === 'ACTIVE' && (
+            <p className="muted">This doctor has appointments, so they can be set Inactive (Edit) but not deleted.</p>
+          )}
+          <dl className="details">
+            <dt>Specialization</dt>
+            <dd>{d.specialization.name}{d.specialization.status === 'INACTIVE' && ' (Inactive)'}</dd>
+            <dt>Department</dt>
+            <dd>{d.department.name}{d.department.status === 'INACTIVE' && ' (Inactive)'}</dd>
+            <dt>Phone</dt>
+            <dd>{d.phone}</dd>
+            <dt>Email</dt>
+            <dd>{d.email ?? '—'}</dd>
+            <dt>Consultation fee</dt>
+            <dd>{rupees(d.feePaise)}</dd>
+            <dt>Slot length</dt>
+            <dd>{d.slotMinutes} minutes</dd>
+            <dt>No-shows (last 30 days)</dt>
+            <dd>
+              <Link to={`/appointments?${noShowsQuery(d.id, d.noShowsWindow)}`}>{d.noShowsLast30Days}</Link>
+            </dd>
+          </dl>
+        </div>
 
-      <h2>Weekly availability</h2>
-      {d.availability.length === 0 ? (
-        <p className="muted">No availability set.</p>
-      ) : (
-        <ul>
-          {d.availability.map((b, i) => (
-            <li key={i}>{weekdayName(b.weekday)}: {b.start}–{b.end}</li>
-          ))}
-        </ul>
-      )}
-
-      {d.nextSevenDays && (
-        <>
-          <h2>Next 7 days</h2>
-          <table>
-            <thead>
-              <tr>
-                <th scope="col">Date</th>
-                <th scope="col" className="num">Booked</th>
-                <th scope="col" className="num">Free</th>
-              </tr>
-            </thead>
-            <tbody>
-              {d.nextSevenDays.map((n) => (
-                <tr key={n.date} className="next-day-row">
-                  <td>
-                    <Link to={`/doctors/${d.id}?date=${n.date}`}>{n.date}</Link>
-                  </td>
-                  {n.available ? (
-                    <>
-                      <td className="num">{n.booked}</td>
-                      <td className="num">{n.free}</td>
-                    </>
-                  ) : (
-                    <td colSpan={2} className="muted">Not available</td>
-                  )}
-                </tr>
+        <div className="card-section">
+          <h2>Weekly availability</h2>
+          {d.availability.length === 0 ? (
+            <p className="muted">No availability set.</p>
+          ) : (
+            <ul>
+              {d.availability.map((b, i) => (
+                <li key={i}>{weekdayName(b.weekday)}: {b.start}–{b.end}</li>
               ))}
-            </tbody>
-          </table>
-        </>
-      )}
+            </ul>
+          )}
+        </div>
 
-      <h2>Upcoming appointments</h2>
-      {d.outsideAvailability.length > 0 && (
-        <p className="warning" role="status">
-          {countOf(d.outsideAvailability.length, 'appointment')} {d.outsideAvailability.length === 1 ? 'falls' : 'fall'} outside the
-          current availability. Reschedule or cancel {d.outsideAvailability.length === 1 ? 'it' : 'them'}.
-        </p>
-      )}
-      {d.status === 'INACTIVE' && d.upcoming.length > 0 && (
-        <p className="warning" role="status">This doctor is Inactive. Reschedule or cancel these appointments.</p>
-      )}
-      <AppointmentTable
-        items={d.upcoming.filter((a, i) => i < 10 || d.outsideAvailability.includes(a.id))}
-        hide="doctor"
-        flagged={d.outsideAvailability}
-      />
-      {d.upcoming.length > 10 && (
-        <p>
-          <Link to={`/appointments?doctorId=${d.id}&status=SCHEDULED&from=${todayIn(timeZone)}`}>All upcoming appointments</Link>
-        </p>
-      )}
+        {d.nextSevenDays && (
+          <div className="card-section">
+            <h2>Next 7 days</h2>
+            <div className="table-wrap">
+              <div className="table-scroll">
+                <table>
+                  <thead>
+                    <tr>
+                      <th scope="col">Date</th>
+                      <th scope="col" className="num">Booked</th>
+                      <th scope="col" className="num">Free</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {d.nextSevenDays.map((n) => (
+                      <tr key={n.date} className="next-day-row">
+                        <td>
+                          <Link to={`/doctors/${d.id}?date=${n.date}`}>{n.date}</Link>
+                        </td>
+                        {n.available ? (
+                          <>
+                            <td className="num">{n.booked}</td>
+                            <td className="num">{n.free}</td>
+                          </>
+                        ) : (
+                          <td colSpan={2} className="num muted">Not available</td>
+                        )}
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        )}
 
-      <h2>Day schedule</h2>
-      <label>
-        Date <input type="date" value={date} onChange={(e) => e.target.value && setDate(e.target.value)} />
-      </label>
-      {day.error && <ErrorBanner message={day.error} />}
-      {day.data && (
-        <table>
-          <thead>
-            <tr>
-              <th scope="col">Time</th>
-              <th scope="col">Slot</th>
-            </tr>
-          </thead>
-          <tbody>
-            {day.data.slots.map((s) => (
-              <tr key={s.start} className={`slot-row slot-${s.state.toLowerCase()}`}>
-                <td>{s.label}</td>
-                <td>
-                  {s.appointment ? (
-                    <Link to={`/appointments/${s.appointment.id}`}>
-                      {s.appointment.patient.fullName} ({s.appointment.code})
-                    </Link>
-                  ) : s.state === 'FREE' ? (
-                    <Link to={`/appointments/new?doctorId=${d.id}&date=${date}&start=${encodeURIComponent(s.start)}`}>Free: book</Link>
-                  ) : (
-                    <span className="muted">Past</span>
-                  )}
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      )}
-      {day.data && day.data.slots.length === 0 && <p className="muted">No availability on this day.</p>}
+        <div className="card-section">
+          <h2>Upcoming appointments</h2>
+          {d.outsideAvailability.length > 0 && (
+            <p className="warning" role="status">
+              {d.outsideAvailability.length} appointment(s) fall outside the current availability. Reschedule or cancel them.
+            </p>
+          )}
+          {d.status === 'INACTIVE' && d.upcoming.length > 0 && (
+            <p className="warning" role="status">This doctor is Inactive. Reschedule or cancel these appointments.</p>
+          )}
+          <AppointmentTable
+            items={d.upcoming.filter((a, i) => i < 10 || d.outsideAvailability.includes(a.id))}
+            hide="doctor"
+            flagged={d.outsideAvailability}
+          />
+          {d.upcoming.length > 10 && (
+            <p>
+              <Link to={`/appointments?doctorId=${d.id}&status=SCHEDULED&from=${todayIn(timeZone)}`}>All upcoming appointments</Link>
+            </p>
+          )}
+        </div>
+
+        <div className="card-section">
+          <div className="section-head">
+              <h2>Day schedule</h2>
+              <label className="filter">
+                Date <input type="date" value={date} onChange={(e) => e.target.value && setDate(e.target.value)} />
+              </label>
+          </div>
+          {day.error && <ErrorBanner message={day.error} />}
+          {day.data && (
+            <div className="table-wrap">
+              <div className="table-scroll">
+                <table>
+                  <thead>
+                    <tr>
+                      <th scope="col">Time</th>
+                      <th scope="col">Slot</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {day.data.slots.map((s) => (
+                      <tr key={s.start} className={`slot-row slot-${s.state.toLowerCase()}`}>
+                        <td>{s.label}</td>
+                        <td>
+                          {s.appointment ? (
+                            <Link to={`/appointments/${s.appointment.id}`}>
+                              {s.appointment.patient.fullName} ({s.appointment.code})
+                            </Link>
+                          ) : s.state === 'FREE' ? (
+                            <Link className="cell-link" to={`/appointments/new?doctorId=${d.id}&date=${date}&start=${encodeURIComponent(s.start)}`}>Free: book</Link>
+                          ) : (
+                            <span className="muted">Past</span>
+                          )}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          )}
+          {day.data && day.data.slots.length === 0 && <p className="muted">No availability on this day.</p>}
+        </div>
+      </div>
     </section>
   );
 }
