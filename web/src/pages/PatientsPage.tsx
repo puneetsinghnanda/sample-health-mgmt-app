@@ -1,13 +1,14 @@
 import { Link, useSearchParams } from 'react-router-dom';
 import { api } from '../api/client';
 import { ErrorBanner } from '../components/ErrorBanner';
-import { Loading } from '../components/Loading';
+import { SkeletonTable } from '../components/Loading';
 import { Pagination } from '../components/Pagination';
 import { PlusIcon } from '../components/PlusIcon';
 import { StatusBadge } from '../components/StatusBadge';
 import { useAsync } from '../hooks/useAsync';
 import { useSettings } from '../hooks/useSettings';
 import { dateTime, GENDER_LABEL } from '../lib/format';
+import { Select, STATUS_FILTER } from '../components/Select';
 
 /** HMS-1: the hospital zone from settings; an invalid or missing zone falls back to the default. */
 function startsAt(iso: string, timeZone: string | undefined): string {
@@ -38,11 +39,10 @@ export function PatientsPage() {
         <div>
           <h1>Patients</h1>
           {/* LIVE-1: every patient that matches the search, not only this page (total from the list response). */}
-          {list.data && (
-            <p className="page-sub" aria-live="polite">
-              {list.data.total === 1 ? '1 patient' : `${list.data.total.toLocaleString('en-IN')} patients`}
-            </p>
-          )}
+          {/* Always rendered, so the header keeps its height while the list loads. */}
+          <p className="page-sub" aria-live="polite">
+            {list.data && (list.data.total === 1 ? '1 patient' : `${list.data.total.toLocaleString('en-IN')} patients`)}
+          </p>
         </div>
         <Link className="button" to="/patients/new"><PlusIcon />Register patient</Link>
       </div>
@@ -55,16 +55,12 @@ export function PatientsPage() {
           </label>
           <label className="filter">
             Status
-            <select aria-label="Status" value={filters.status} onChange={(e) => set('status', e.target.value)}>
-              <option value="">Any status</option>
-              <option value="ACTIVE">Active</option>
-              <option value="INACTIVE">Inactive</option>
-            </select>
+            <Select aria-label="Status" value={filters.status} onChange={(v) => set('status', v)} options={STATUS_FILTER} />
           </label>
         </form>
         <div className="card-body">
           {list.error && <ErrorBanner message={list.error} />}
-          {list.loading && !list.data && <Loading />}
+          {list.loading && !list.data && <SkeletonTable columns={['Code', 'Name', 'Age', 'Gender', 'Phone', 'Status', 'Next appointment']} />}
           {list.data && (
             <>
               <div className="table-wrap">

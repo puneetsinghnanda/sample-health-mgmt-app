@@ -1,5 +1,6 @@
 import type { AvailabilityBlock } from '../api/types';
 import { WEEKDAYS } from '../lib/format';
+import { Select, TimeSelect } from './Select';
 
 interface Props {
   blocks: AvailabilityBlock[];
@@ -16,16 +17,11 @@ export function AvailabilityEditor({ blocks, onChange, error }: Props) {
       {blocks.length === 0 && <p className="muted">No availability yet: the doctor cannot be booked.</p>}
       {blocks.map((b, i) => (
         <div className="row" key={i}>
-          <select aria-label={`Block ${i + 1} weekday`} value={b.weekday} onChange={(e) => set(i, { weekday: Number(e.target.value) })}>
-            {WEEKDAYS.map((name, d) => (
-              <option key={name} value={d + 1}>
-                {name}
-              </option>
-            ))}
-          </select>
-          <input aria-label={`Block ${i + 1} start`} type="time" value={b.start} onChange={(e) => set(i, { start: e.target.value })} />
+          <Select aria-label={`Block ${i + 1} weekday`} className="weekday-select" value={b.weekday} onChange={(v) => set(i, { weekday: Number(v) })}
+            options={WEEKDAYS.map((name, d) => ({ value: String(d + 1), label: name }))} />
+          <TimeSelect aria-label={`Block ${i + 1} start`} value={b.start} onChange={(v) => set(i, { start: v })} />
           <span>to</span>
-          <input aria-label={`Block ${i + 1} end`} type="time" value={b.end} onChange={(e) => set(i, { end: e.target.value })} />
+          <TimeSelect aria-label={`Block ${i + 1} end`} value={b.end} onChange={(v) => set(i, { end: v })} />
           <button type="button" className="link" onClick={() => onChange(blocks.filter((_, j) => j !== i))}>
             Remove
           </button>
