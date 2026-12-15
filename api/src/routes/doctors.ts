@@ -68,3 +68,14 @@ doctorsRouter.get(
     res.json(await ctx(req).services.doctors.schedule(parseId(req.params.id, 'id'), date));
   }),
 );
+
+// HMS-47: the Monday-to-Sunday week containing `date`; same slot rule as /slots, one query for the whole week.
+doctorsRouter.get(
+  '/:id/week',
+  requirePermission('appointments:read'),
+  asyncHandler(async (req, res) => {
+    const date = req.query.date;
+    if (typeof date !== 'string' || !isDay(date)) throw badRequest('date must be a date in YYYY-MM-DD form');
+    res.json(await ctx(req).services.doctors.week(parseId(req.params.id, 'id'), date));
+  }),
+);

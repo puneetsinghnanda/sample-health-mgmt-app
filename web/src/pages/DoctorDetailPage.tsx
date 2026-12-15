@@ -4,6 +4,7 @@ import { api } from '../api/client';
 import { AppointmentTable } from '../components/AppointmentTable';
 import { ErrorBanner } from '../components/ErrorBanner';
 import { Loading } from '../components/Loading';
+import { WeekCalendar } from '../components/WeekCalendar';
 import { StatusBadge } from '../components/StatusBadge';
 import { useAsync } from '../hooks/useAsync';
 import { useSettings } from '../hooks/useSettings';
@@ -21,7 +22,7 @@ export function validDay(value: string | null): string | null {
   return !Number.isNaN(d.getTime()) && d.toISOString().slice(0, 10) === value ? value : null;
 }
 
-/** DOC-3 details, DOC-5 delete, DOC-7 flags, APT-10 day schedule, HMS-9 next 7 days. */
+/** DOC-3 details, DOC-5 delete, DOC-7 flags, APT-10 day schedule, HMS-9 next 7 days, HMS-47 week calendar. */
 export function DoctorDetailPage() {
   const { id = '' } = useParams();
   const navigate = useNavigate();
@@ -128,6 +129,8 @@ export function DoctorDetailPage() {
           </table>
         </>
       )}
+
+      {d.status === 'ACTIVE' && <WeekCalendar doctorId={d.id} date={date} />}
 
       <h2>Upcoming appointments</h2>
       {d.outsideAvailability.length > 0 && (

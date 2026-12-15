@@ -33,6 +33,17 @@ export function todayIn(timeZone: string, now: Date = new Date()): string {
   return new Intl.DateTimeFormat('en-CA', { timeZone, year: 'numeric', month: '2-digit', day: '2-digit' }).format(now);
 }
 
+/** HMS-47: the calendar day `n` days after `day` (YYYY-MM-DD). */
+export function addDays(day: string, n: number): string {
+  return new Date(Date.parse(`${day}T00:00:00Z`) + n * 86_400_000).toISOString().slice(0, 10);
+}
+
+/** HMS-47: the Monday of the week that contains `day`. */
+export function mondayOf(day: string): string {
+  const wd = new Date(`${day}T00:00:00Z`).getUTCDay();
+  return addDays(day, -((wd + 6) % 7));
+}
+
 export const STATUS_LABEL: Record<AppointmentStatus, string> = {
   SCHEDULED: 'Scheduled',
   COMPLETED: 'Completed',

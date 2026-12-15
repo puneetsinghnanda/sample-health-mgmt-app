@@ -4,7 +4,7 @@ import { formatCode, idFromCode } from '../lib/codes';
 import { conflict, fieldError, notFound, pgError } from '../lib/errors';
 import { lastDays } from '../lib/periods';
 import { availabilityProblem, daySlots, withinAvailability } from '../lib/slots';
-import { addDays, dayBounds, localDay } from '../lib/time';
+import { addDays, dayBounds, isoWeekday, localDay } from '../lib/time';
 import { Fields } from '../lib/validate';
 import { AppointmentRepo } from '../repositories/appointmentRepo';
 import { DoctorRepo, type DoctorFields } from '../repositories/doctorRepo';
@@ -20,6 +20,14 @@ export interface DaySchedule {
   slots: Array<{ start: string; end: string; label: string; state: 'FREE' | 'BOOKED' | 'PAST'; appointment?: AppointmentSummary }>;
   /** Every non-cancelled appointment of the day, including any that no longer sit on the slot grid. */
   appointments: AppointmentSummary[];
+}
+
+/** HMS-47: the 7 days (Monday to Sunday, hospital zone) of the week that contains `date`, each shaped like a day schedule. */
+export interface WeekSchedule {
+  doctorId: number;
+  weekStart: string;
+  slotMinutes: number;
+  days: Array<{ date: string; slots: DaySchedule['slots'] }>;
 }
 
 /** PRD §4.1, DOC-1..7, and the day schedule of APT-10. */
@@ -148,10 +156,32 @@ export class DoctorService {
     const { start, end } = dayBounds(date, tz);
     const appointments = await new AppointmentRepo(this.db).occupyingBetween(id, start, end);
     const now = this.clock().getTime();
-    const slots = this.slotStates(await repo.availability(id), doctor.slotMinutes, date, appointments, now).map(({ s, state, taken }) => (
+    const slots = this.slotViews(await repo.availability(id), doctor.slotMinutes, date, appointments, now);
+    return { doctorId: id, date, slotMinutes: doctor.slotMinutes, slots, appointments };
+  }
+
+  /** HMS-47: the week (Monday to Sunday) containing `date`, every day built by the same rule as the day schedule. */
+  async week(id: number, date: string): Promise<WeekSchedule> {
+    const repo = new DoctorRepo(this.db);
+    const doctor = await repo.get(id);
+    if (!doctor) throw notFound(`Doctor ${formatCode('D', id)} not found`);
+    const tz = this.config.timeZone;
+    const weekStart = addDays(date, 1 - isoWeekday(date));
+    const dates = Array.from({ length: 7 }, (_, i) => addDays(weekStart, i));
+    const { start } = dayBounds(dates[0]!, tz);
+    const { end } = dayBounds(dates[6]!, tz);
+    const appointments = await new AppointmentRepo(this.db).occupyingBetween(id, start, end);
+    const blocks = await repo.availability(id);
+    const now = this.clock().getTime();
+    const days = dates.map((d) => ({ date: d, slots: this.slotViews(blocks, doctor.slotMinutes, d, appointments, now) }));
+    return { doctorId: id, weekStart, slotMinutes: doctor.slotMinutes, days };
+  }
+
+  /** The slots of one day as the API shows them (APT-10, HMS-47). */
+  private slotViews(blocks: AvailabilityBlock[], slotMinutes: number, date: string, appointments: AppointmentSummary[], now: number): DaySchedule['slots'] {
+    return this.slotStates(blocks, slotMinutes, date, appointments, now).map(({ s, state, taken }) => (
       { start: s.start.toISOString(), end: s.end.toISOString(), label: s.label, state, ...(taken ? { appointment: taken } : {}) }
     ));
-    return { doctorId: id, date, slotMinutes: doctor.slotMinutes, slots, appointments };
   }
 
   /** APT-10 / HMS-9: the one slot-state rule shared by the day schedule and the next 7 days. */

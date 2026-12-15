@@ -1,5 +1,5 @@
 import type {
-  AppointmentDetail, AppointmentSummary, AvailabilityBlock, Dashboard, DaySchedule, DoctorDetail, DoctorListRow, DoctorSummary, Page,
+  AppointmentDetail, AppointmentSummary, AvailabilityBlock, Dashboard, DaySchedule, DoctorDetail, DoctorListRow, DoctorSummary, Page, WeekSchedule,
   PatientDetail, PatientListItem, Period, RefEntry, Settings,
 } from './types';
 
@@ -65,6 +65,7 @@ export const api = {
   setAvailability: (id: number, availability: AvailabilityBlock[]) =>
     send<DoctorDetail>(`/api/doctors/${id}/availability`, { method: 'PUT', body: { availability } }),
   deleteDoctor: (id: number) => send<void>(`/api/doctors/${id}`, { method: 'DELETE' }),
+  week: (id: number | string, date: string) => send<WeekSchedule>(`/api/doctors/${id}/week${query({ date })}`),
   schedule: (id: number | string, date: string) => send<DaySchedule>(`/api/doctors/${id}/slots${query({ date })}`),
 
   patients: (params: Record<string, string | number | undefined>) => send<Page<PatientListItem>>(`/api/patients${query(params)}`),

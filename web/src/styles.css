@@ -103,3 +103,9 @@ tr.flagged td { background: var(--warning-bg); }
 .list-input li { background: #eef1f4; border-radius: 999px; padding: 0.15rem 0.6rem; }
 .history { padding-left: 1.25rem; }
 .pagination { display: flex; gap: 1rem; align-items: center; margin-top: 1rem; }
+
+.week-calendar td.week-cell { text-align: center; }
+.week-calendar td.slot-free { background: #eaf6ee; }
+.week-calendar td.slot-booked { background: #f3f5f7; }
+.week-calendar td.slot-past { background: #f6f8fa; }
+.week-calendar td.week-unavailable { background: repeating-linear-gradient(45deg, #fafbfc, #fafbfc 6px, #f1f3f5 6px, #f1f3f5 12px); }
