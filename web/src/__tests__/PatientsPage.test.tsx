@@ -1,7 +1,8 @@
-import { fireEvent, render, screen, within } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { Page, PatientListItem } from '../api/types';
+import { SettingsProvider } from '../hooks/useSettings';
 import { PatientsPage } from '../pages/PatientsPage';
 
 const BASE = { dateOfBirth: '1990-01-01', age: 36, gender: 'OTHER', phone: '+91 00000 00000', status: 'ACTIVE' as const, registeredAt: '2026-10-01T04:30:00Z' };
@@ -112,19 +113,31 @@ describe('PatientsPage New tag (HMS-50)', () => {
     vi.useRealTimers();
   });
 
-  function renderAt(now: string, rows: Array<{ registeredAt: string; status?: 'ACTIVE' | 'INACTIVE' }>) {
+  function renderAt(
+    now: string,
+    rows: Array<{ registeredAt: string; status?: 'ACTIVE' | 'INACTIVE'; id?: number }>,
+    opts: { url?: string; page?: number; total?: number; timeZone?: string } = {},
+  ) {
     vi.useFakeTimers({ toFake: ['Date'] });
     vi.setSystemTime(new Date(now));
-    const items = rows.map((r, i) => ({
-      ...BASE, id: i + 1, code: `P-00000${i + 1}`, fullName: `Test Patient 00${i + 1}`,
-      status: r.status ?? 'ACTIVE', registeredAt: r.registeredAt, next_appointment: null,
-    }));
-    vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify({ items, page: 1, page_size: 20, total: items.length }), { status: 200 })));
+    const items = rows.map((r, i) => {
+      const id = r.id ?? i + 1;
+      return {
+        ...BASE, id, code: `P-${String(id).padStart(6, '0')}`, fullName: `Test Patient ${String(id).padStart(3, '0')}`,
+        status: r.status ?? 'ACTIVE', registeredAt: r.registeredAt, next_appointment: null,
+      };
+    });
+    const body = JSON.stringify({ items, page: opts.page ?? 1, page_size: 20, total: opts.total ?? items.length });
+    const fetchMock = vi.fn(async () => new Response(body, { status: 200 }));
+    vi.stubGlobal('fetch', fetchMock);
     render(
-      <MemoryRouter future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
-        <PatientsPage />
-      </MemoryRouter>,
+      <SettingsProvider value={opts.timeZone === undefined ? undefined : { timeZone: opts.timeZone, currency: 'INR', pageSize: 20 }}>
+        <MemoryRouter initialEntries={[opts.url ?? '/patients']} future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
+          <PatientsPage />
+        </MemoryRouter>
+      </SettingsProvider>,
     );
+    return () => String((fetchMock.mock.calls.at(-1) as unknown[] | undefined)?.[0] ?? '');
   }
 
   async function nameCell(name: string): Promise<HTMLElement> {
@@ -158,6 +171,22 @@ describe('PatientsPage New tag (HMS-50)', () => {
     expect((await nameCell('Test Patient 001')).querySelector('.badge-new')).toBeNull();
   });
 
+  it('HMS-50 REQ-4: the zone comes from settings, so in a UTC hospital zone 18:45 UTC on 9 Dec stays 9 Dec and is not tagged', async () => {
+    renderAt(NOON_16_DEC, [{ registeredAt: '2026-12-09T18:45:00Z' }], { timeZone: 'UTC' });
+    expect((await nameCell('Test Patient 001')).querySelector('.badge-new')).toBeNull();
+  });
+
+  it('HMS-50 REQ-4 edge: an invalid settings zone falls back to Asia/Kolkata, so 18:45 UTC on 9 Dec is tagged', async () => {
+    renderAt(NOON_16_DEC, [{ registeredAt: '2026-12-09T18:45:00Z' }], { timeZone: 'Not/A_Zone' });
+    expect((await nameCell('Test Patient 001')).querySelector('.badge-new')).not.toBeNull();
+  });
+
+  it('HMS-50 REQ-5 error: an unparsable registeredAt shows no tag and the row still renders', async () => {
+    renderAt(NOON_16_DEC, [{ registeredAt: 'not-a-date' }, { registeredAt: '2026-12-10T06:30:00Z' }]);
+    expect((await nameCell('Test Patient 001')).querySelector('.badge-new')).toBeNull();
+    expect((await nameCell('Test Patient 002')).querySelector('.badge-new')).not.toBeNull();
+  });
+
   it('HMS-50 REQ-2: the name stays the only link and the tag is outside it', async () => {
     renderAt(NOON_16_DEC, [{ registeredAt: '2026-12-10T06:30:00Z' }]);
     const cell = await nameCell('Test Patient 001');
@@ -181,5 +210,64 @@ describe('PatientsPage New tag (HMS-50)', () => {
     expect(tag.classList.contains('badge-active')).toBe(false);
     expect(within(tag as HTMLElement).getByText('New patient').classList.contains('sr-only')).toBe(true);
     expect(within(tag as HTMLElement).getByText('New').getAttribute('aria-hidden')).toBe('true');
+  });
+
+  it('HMS-50 REQ-9: the tag shows on page 2 with a search and the Inactive filter', async () => {
+    const lastUrl = renderAt(NOON_16_DEC, [{ id: 21, registeredAt: '2026-12-10T06:30:00Z', status: 'INACTIVE' }],
+      { url: '/patients?q=Test&status=INACTIVE&page=2', page: 2, total: 21 });
+    expect((await nameCell('Test Patient 021')).querySelector('.badge-new')).not.toBeNull();
+    expect(lastUrl()).toContain('q=Test');
+    expect(lastUrl()).toContain('status=INACTIVE');
+    expect(lastUrl()).toContain('page=2');
+  });
+
+  it('HMS-50 REQ-12: with a tagged and an untagged row the columns are unchanged', async () => {
+    renderAt(NOON_16_DEC, [{ registeredAt: '2026-12-10T06:30:00Z' }, { registeredAt: '2026-12-09T06:30:00Z' }]);
+    await nameCell('Test Patient 001');
+    expect(screen.getAllByRole('columnheader').map((h) => h.textContent))
+      .toEqual(['Code', 'Name', 'Age', 'Gender', 'Phone', 'Status', 'Next appointment']);
+  });
+
+  it('HMS-50 REQ-12: rows keep the response order, so a tagged row is not moved up', async () => {
+    renderAt(NOON_16_DEC, [{ id: 2, registeredAt: '2026-12-09T06:30:00Z' }, { id: 1, registeredAt: '2026-12-10T06:30:00Z' }]);
+    await nameCell('Test Patient 001');
+    const codes = screen.getAllByRole('row').slice(1).map((r) => within(r).getAllByRole('cell')[0]!.textContent);
+    expect(codes).toEqual(['P-000002', 'P-000001']);
+    expect((await nameCell('Test Patient 001')).querySelector('.badge-new')).not.toBeNull();
+    expect((await nameCell('Test Patient 002')).querySelector('.badge-new')).toBeNull();
+  });
+
+  it('HMS-50 REQ-12: search still requests the list with q and drops the page', async () => {
+    const lastUrl = renderAt(NOON_16_DEC, [{ registeredAt: '2026-12-10T06:30:00Z' }], { url: '/patients?page=2', page: 2, total: 21 });
+    await nameCell('Test Patient 001');
+    fireEvent.change(screen.getByLabelText('Search by name, code or phone'), { target: { value: 'Test Patient 001' } });
+    await waitFor(() => expect(lastUrl()).toContain('q=Test+Patient+001'));
+    expect(lastUrl()).toContain('page=1');
+    expect(lastUrl()).not.toContain('page=2');
+  });
+
+  it('HMS-50 REQ-12: the Status filter still requests the list with status and drops the page', async () => {
+    const lastUrl = renderAt(NOON_16_DEC, [{ registeredAt: '2026-12-10T06:30:00Z' }], { url: '/patients?page=2', page: 2, total: 21 });
+    await nameCell('Test Patient 001');
+    fireEvent.click(screen.getByRole('combobox', { name: 'Status' }));
+    fireEvent.click(screen.getByRole('option', { name: 'Inactive' }));
+    await waitFor(() => expect(lastUrl()).toContain('status=INACTIVE'));
+    expect(lastUrl()).toContain('page=1');
+    expect(lastUrl()).not.toContain('page=2');
+  });
+
+  it('HMS-50 REQ-12: the count line still shows total, not the rows or the tags', async () => {
+    renderAt(NOON_16_DEC, [{ registeredAt: '2026-12-10T06:30:00Z' }, { registeredAt: '2026-12-09T06:30:00Z' }], { total: 12 });
+    expect(await screen.findByText('12 patients')).toBeTruthy();
+    expect(screen.queryByText('2 patients')).toBeNull();
+    expect(screen.queryByText('1 patient')).toBeNull();
+  });
+
+  it('HMS-50 REQ-12: paging still reads 1–20 of 25 and Next requests page 2', async () => {
+    const lastUrl = renderAt(NOON_16_DEC, [{ registeredAt: '2026-12-10T06:30:00Z' }], { total: 25 });
+    await nameCell('Test Patient 001');
+    expect(screen.getByText('1–20 of 25')).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Next' }));
+    await waitFor(() => expect(lastUrl()).toContain('page=2'));
   });
 });
