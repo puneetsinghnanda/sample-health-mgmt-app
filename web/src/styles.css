@@ -522,6 +522,8 @@ td.when:first-child a { color: var(--text); }
 .badge-no_show { background: #FDEDD6; color: #7A3E06; --dot: #E08A1E; }
 .badge-inactive { background: #F1F2F4; color: #475467; --dot: #98A2B3; }
 .badge-warning { background: #FDEDD6; color: #7A3E06; }
+/* HMS-50: "New" tag after a recently registered patient's name; teal accent tint, unlike any status pill. */
+.badge-new { margin-left: 8px; background: #E7F1F2; color: #0B4F56; --dot: #0B6B74; }
 .needs-outcome { margin-left: 6px; font-size: 11px; font-weight: 600; color: #9A4B00; }
 .error { border-radius: 10px; }
 

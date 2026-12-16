@@ -7,7 +7,7 @@ import { PlusIcon } from '../components/PlusIcon';
 import { StatusBadge } from '../components/StatusBadge';
 import { useAsync } from '../hooks/useAsync';
 import { useSettings } from '../hooks/useSettings';
-import { dateTime, GENDER_LABEL } from '../lib/format';
+import { addDaysTo, dateTime, GENDER_LABEL, todayIn } from '../lib/format';
 import { Select, STATUS_FILTER } from '../components/Select';
 
 /** HMS-1: the hospital zone from settings; an invalid or missing zone falls back to the default. */
@@ -19,12 +19,30 @@ function startsAt(iso: string, timeZone: string | undefined): string {
   }
 }
 
+/** HMS-50: the hospital-local day (YYYY-MM-DD) of an instant, with the same zone fallback as startsAt. */
+function localDay(at: Date, timeZone: string | undefined): string {
+  try {
+    return todayIn(timeZone || 'Asia/Kolkata', at);
+  } catch {
+    return todayIn('Asia/Kolkata', at);
+  }
+}
+
+/** HMS-50: registered today or on one of the 6 days before, by hospital-local date (the Dashboard tile's window). */
+function isNewPatient(registeredAt: string, today: string, timeZone: string | undefined): boolean {
+  const at = new Date(registeredAt);
+  if (Number.isNaN(at.getTime())) return false;
+  const day = localDay(at, timeZone);
+  return day >= addDaysTo(today, -6) && day <= today;
+}
+
 /** PAT-2: newest first, 20 per page; search name, code or phone. No medical history here (PAT-8). */
 export function PatientsPage() {
   const { timeZone } = useSettings();
   const [params, setParams] = useSearchParams();
   const filters = { q: params.get('q') ?? '', status: params.get('status') ?? '', page: params.get('page') ?? '1' };
   const list = useAsync(() => api.patients(filters), params.toString());
+  const today = localDay(new Date(), timeZone);
   const set = (key: string, value: string) => {
     const next = new URLSearchParams(params);
     if (value) next.set(key, value);
@@ -81,7 +99,15 @@ export function PatientsPage() {
                       {list.data.items.map((p) => (
                         <tr key={p.id}>
                           <td className="code">{p.code}</td>
-                          <td><Link className="cell-link" to={`/patients/${p.id}`}>{p.fullName}</Link></td>
+                          <td>
+                            <Link className="cell-link" to={`/patients/${p.id}`}>{p.fullName}</Link>
+                            {isNewPatient(p.registeredAt, today, timeZone) && (
+                              <span className="badge badge-new">
+                                <span aria-hidden="true">New</span>
+                                <span className="sr-only">New patient</span>
+                              </span>
+                            )}
+                          </td>
                           <td className="num">{p.age}</td>
                           <td>{GENDER_LABEL[p.gender] ?? p.gender}</td>
                           <td>{p.phone}</td>
