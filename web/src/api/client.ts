@@ -1,6 +1,6 @@
 import type {
-  AppointmentDetail, AppointmentSummary, AvailabilityBlock, Dashboard, DaySchedule, DoctorDetail, DoctorListRow, DoctorSummary, Page,
-  PatientDetail, PatientListItem, Period, RefEntry, Settings,
+  AppointmentDetail, AvailabilityBlock, Dashboard, DaySchedule, DoctorDetail, DoctorListRow, DoctorSummary, Page,
+  PatientDetail, PatientListItem, Period, RefEntry, Settings, AppointmentPage, DashboardSchedule, NextDay, SearchResults,
 } from './types';
 
 export class ApiError extends Error {
@@ -47,6 +47,8 @@ export function query(params: Record<string, string | number | undefined>): stri
 export const api = {
   settings: () => send<Settings>('/api/settings'),
   dashboard: (period: Period) => send<Dashboard>(`/api/dashboard${query({ period })}`),
+  dashboardSchedule: (params: { date?: string; limit?: number } = {}) => send<DashboardSchedule>(`/api/dashboard/schedule${query(params)}`),
+  search: (q: string) => send<SearchResults>(`/api/search${query({ q })}`),
 
   references: (kind: 'departments' | 'specializations') => send<{ items: RefEntry[] }>(`/api/${kind}`).then((r) => r.items),
   createReference: (kind: 'departments' | 'specializations', name: string) =>
@@ -65,6 +67,8 @@ export const api = {
   setAvailability: (id: number, availability: AvailabilityBlock[]) =>
     send<DoctorDetail>(`/api/doctors/${id}/availability`, { method: 'PUT', body: { availability } }),
   deleteDoctor: (id: number) => send<void>(`/api/doctors/${id}`, { method: 'DELETE' }),
+  availabilityDays: (id: number | string, from: string, days = 7) =>
+    send<{ days: NextDay[] }>(`/api/doctors/${id}/availability-days${query({ from, days })}`).then((r) => r.days),
   schedule: (id: number | string, date: string) => send<DaySchedule>(`/api/doctors/${id}/slots${query({ date })}`),
 
   patients: (params: Record<string, string | number | undefined>) => send<Page<PatientListItem>>(`/api/patients${query(params)}`),
@@ -74,7 +78,7 @@ export const api = {
   deletePatient: (id: number) => send<void>(`/api/patients/${id}`, { method: 'DELETE' }),
 
   appointments: (params: Record<string, string | number | undefined>) =>
-    send<Page<AppointmentSummary>>(`/api/appointments${query(params)}`),
+    send<AppointmentPage>(`/api/appointments${query(params)}`),
   appointment: (id: number | string) => send<AppointmentDetail>(`/api/appointments/${id}`),
   book: (body: { doctorId: number; patientId: number; startsAt: string; reason?: string }) =>
     send<AppointmentDetail>('/api/appointments', { method: 'POST', body }),

@@ -7,16 +7,19 @@ import { useAsync } from '../hooks/useAsync';
 
 type Kind = 'departments' | 'specializations';
 
-/** PRD §4.5: staff maintain departments and specializations (REF-1..4). */
-export function SettingsPage() {
+/** PRD §4.5: staff maintain departments and specializations (REF-1..4), one list per sidebar entry. */
+export function SettingsPage({ kind }: { kind: Kind }) {
+  const title = kind === 'departments' ? 'Departments' : 'Specializations';
   return (
     <section>
-      <h1>Departments &amp; specializations</h1>
-      <div className="card card-pad">
-        <div className="columns">
-          <RefList kind="departments" title="Departments" />
-          <RefList kind="specializations" title="Specializations" />
+      <div className="page-head">
+        <div>
+          <p className="page-sub">Admin · staff maintain this list</p>
+          <h1>{title}</h1>
         </div>
+      </div>
+      <div className="card card-pad">
+        <RefList key={kind} kind={kind} title={title} />
       </div>
     </section>
   );
@@ -45,7 +48,6 @@ function RefList({ kind, title }: { kind: Kind; title: string }) {
 
   return (
     <div className="ref-list">
-      <h2>{title}</h2>
       {error && <ErrorBanner message={error} />}
       <div className="table-wrap">
         <div className="table-scroll">

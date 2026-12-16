@@ -8,7 +8,7 @@ import { DoctorsPage } from '../pages/DoctorsPage';
 const BASE = {
   specialization: { id: 1, name: 'Test Specialization 001', status: 'ACTIVE' as const },
   department: { id: 1, name: 'Test Department 001', status: 'ACTIVE' as const },
-  phone: '+91 00000 00000', email: null, feePaise: 50000, slotMinutes: 15, status: 'ACTIVE' as const,
+  phone: '+91 00000 00000', email: null, feePaise: 50000, slotMinutes: 15, status: 'ACTIVE' as const, availabilityChangedAt: null,
 };
 
 const DATA: Page<DoctorListRow> = {

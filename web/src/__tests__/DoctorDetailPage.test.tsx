@@ -10,7 +10,7 @@ const DOCTOR: DoctorDetail = {
   id: 1, code: 'D-0001', fullName: 'Test Doctor 001',
   specialization: { id: 1, name: 'Test Specialization 001', status: 'ACTIVE' },
   department: { id: 1, name: 'Test Department 001', status: 'ACTIVE' },
-  phone: '+91 00000 00000', email: null, feePaise: 50000, slotMinutes: 15, status: 'ACTIVE',
+  phone: '+91 00000 00000', email: null, feePaise: 50000, slotMinutes: 15, status: 'ACTIVE', availabilityChangedAt: null,
   availability: [], upcoming: [], outsideAvailability: [], appointmentCount: 4,
   noShowsLast30Days: 3, noShowsWindow: WINDOW, nextSevenDays: null,
 };

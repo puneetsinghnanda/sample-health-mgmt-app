@@ -48,9 +48,9 @@ export async function loadSeed(pool: Pool, data: SeedData, reset = false): Promi
       data.doctors.flatMap((d) => d.availability.map((b) => [d.id, b.weekday, b.start, b.end])));
     await insertRows(client, 'patient',
       ['id', 'full_name', 'date_of_birth', 'gender', 'phone', 'email', 'blood_group', 'allergies',
-        'chronic_conditions', 'current_medications', 'created_by', 'updated_by'],
+        'chronic_conditions', 'current_medications', 'created_at', 'created_by', 'updated_by'],
       data.patients.map((p) => [p.id, p.fullName, p.dateOfBirth, p.gender, p.phone, p.email, p.bloodGroup,
-        p.allergies, p.chronicConditions, p.currentMedications, ...audit]));
+        p.allergies, p.chronicConditions, p.currentMedications, p.registeredAt, ...audit]));
     await insertRows(client, 'appointment',
       ['id', 'doctor_id', 'patient_id', 'starts_at', 'ends_at', 'reason', 'status', 'cancellation_reason',
         'created_at', 'created_by', 'updated_by'],

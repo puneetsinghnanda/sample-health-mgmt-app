@@ -17,12 +17,13 @@ interface Row {
   fee_paise: number;
   slot_minutes: number;
   status: RecordStatus;
+  availability_changed_at: Date | null;
 }
 
 const SELECT = `
   SELECT d.id, d.full_name, d.specialization_id, s.name AS specialization_name, s.status AS specialization_status,
          d.department_id, dp.name AS department_name, dp.status AS department_status,
-         d.phone, d.email, d.fee_paise, d.slot_minutes, d.status
+         d.phone, d.email, d.fee_paise, d.slot_minutes, d.status, d.availability_changed_at
     FROM doctor d
     JOIN specialization s ON s.id = d.specialization_id
     JOIN department dp ON dp.id = d.department_id`;
@@ -38,6 +39,7 @@ const toSummary_ = (r: Row): DoctorSummary => ({
   feePaise: r.fee_paise,
   slotMinutes: r.slot_minutes,
   status: r.status,
+  availabilityChangedAt: r.availability_changed_at?.toISOString() ?? null,
 });
 
 export interface DoctorFields {
@@ -146,6 +148,11 @@ export class DoctorRepo {
         [id, b.weekday, b.start, b.end],
       );
     }
+  }
+
+  /** UX-4: stamps the time the weekly availability was changed. */
+  async markAvailabilityChanged(id: number, at: Date): Promise<void> {
+    await this.db.query('UPDATE doctor SET availability_changed_at = $2 WHERE id = $1', [id, at]);
   }
 
   async appointmentCount(id: number): Promise<number> {

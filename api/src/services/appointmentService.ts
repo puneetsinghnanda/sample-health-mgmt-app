@@ -5,7 +5,7 @@ import { conflict, fieldError, notFound, pgError } from '../lib/errors';
 import { isSlot } from '../lib/slots';
 import { dayBounds, MINUTE } from '../lib/time';
 import { Fields } from '../lib/validate';
-import { AppointmentRepo } from '../repositories/appointmentRepo';
+import { AppointmentRepo, type StatusCounts } from '../repositories/appointmentRepo';
 import { DoctorRepo } from '../repositories/doctorRepo';
 import { PatientRepo } from '../repositories/patientRepo';
 import { APPOINTMENT_STATUSES, type AppointmentDetail, type AppointmentSummary, type Page } from '../types';
@@ -22,7 +22,7 @@ export class AppointmentService {
   ) {}
 
   /** APT-9: by doctor or patient, date range (hospital-local days) and status. */
-  async list(query: Record<string, unknown>, page: number): Promise<Page<AppointmentSummary>> {
+  async list(query: Record<string, unknown>, page: number): Promise<Page<AppointmentSummary> & { counts: StatusCounts }> {
     const f = new Fields(query);
     const id = (name: string): number | undefined => {
       const v = query[name];
@@ -35,20 +35,22 @@ export class AppointmentService {
     const status = f.oneOf('status', APPOINTMENT_STATUSES);
     const from = f.day('from');
     const to = f.day('to');
+    const needsOutcome = f.oneOf('needsOutcome', ['true', 'false'] as const) === 'true';
     if (from && to && from > to) f.fail('to', 'must not be before from');
     f.done();
     const tz = this.config.timeZone;
     const size = this.config.pageSize;
-    const { items, total } = await new AppointmentRepo(this.db).list({
+    const { items, total, counts } = await new AppointmentRepo(this.db).list({
       doctorId,
       patientId,
       status,
       from: from ? dayBounds(from, tz).start : undefined,
       to: to ? dayBounds(to, tz).end : undefined,
+      needsOutcomeBefore: needsOutcome ? this.clock() : undefined,
       limit: size,
       offset: (page - 1) * size,
     });
-    return { items, page, page_size: size, total };
+    return { items, page, page_size: size, total, counts };
   }
 
   async get(id: number): Promise<AppointmentDetail> {
