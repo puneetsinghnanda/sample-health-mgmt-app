@@ -1,6 +1,6 @@
 import { fireEvent, render, screen, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { Page, PatientListItem } from '../api/types';
 import { PatientsPage } from '../pages/PatientsPage';
 
@@ -101,5 +101,85 @@ describe('PatientsPage match count (LIVE-1)', () => {
     renderWith({ ...DATA, items: [], total: 0 });
     expect(await screen.findByText('0 patients')).toBeTruthy();
     expect(screen.getByText('No patients match.')).toBeTruthy();
+  });
+});
+
+describe('PatientsPage New tag (HMS-50)', () => {
+  /** 12:00 on 16 Dec 2026 in Asia/Kolkata (UTC+05:30), the settings default zone. */
+  const NOON_16_DEC = '2026-12-16T06:30:00Z';
+
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  function renderAt(now: string, rows: Array<{ registeredAt: string; status?: 'ACTIVE' | 'INACTIVE' }>) {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date(now));
+    const items = rows.map((r, i) => ({
+      ...BASE, id: i + 1, code: `P-00000${i + 1}`, fullName: `Test Patient 00${i + 1}`,
+      status: r.status ?? 'ACTIVE', registeredAt: r.registeredAt, next_appointment: null,
+    }));
+    vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify({ items, page: 1, page_size: 20, total: items.length }), { status: 200 })));
+    render(
+      <MemoryRouter future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
+        <PatientsPage />
+      </MemoryRouter>,
+    );
+  }
+
+  async function nameCell(name: string): Promise<HTMLElement> {
+    return (await screen.findByText(name)).closest('td')!;
+  }
+
+  it('HMS-50 REQ-1, REQ-3: a patient registered on the 6th day before today shows New after the name', async () => {
+    renderAt(NOON_16_DEC, [{ registeredAt: '2026-12-10T06:30:00Z' }]);
+    const cell = await nameCell('Test Patient 001');
+    expect(cell.firstElementChild?.tagName).toBe('A');
+    expect(cell.lastElementChild?.classList.contains('badge-new')).toBe(true);
+  });
+
+  it('HMS-50 REQ-1, REQ-3: a patient registered today shows the tag', async () => {
+    renderAt(NOON_16_DEC, [{ registeredAt: '2026-12-16T03:00:00Z' }]);
+    expect((await nameCell('Test Patient 001')).querySelector('.badge-new')).not.toBeNull();
+  });
+
+  it('HMS-50 REQ-5: a patient registered on the 7th day before today shows no tag', async () => {
+    renderAt(NOON_16_DEC, [{ registeredAt: '2026-12-09T06:30:00Z' }]);
+    expect((await nameCell('Test Patient 001')).querySelector('.badge-new')).toBeNull();
+  });
+
+  it('HMS-50 REQ-4: 18:45 UTC on 9 Dec is 00:15 on 10 Dec in the hospital zone, so it is tagged', async () => {
+    renderAt(NOON_16_DEC, [{ registeredAt: '2026-12-09T18:45:00Z' }]);
+    expect((await nameCell('Test Patient 001')).querySelector('.badge-new')).not.toBeNull();
+  });
+
+  it('HMS-50 REQ-4: at 19:00 UTC on 15 Dec it is already 16 Dec in the hospital zone, so 9 Dec is outside', async () => {
+    renderAt('2026-12-15T19:00:00Z', [{ registeredAt: '2026-12-09T12:00:00Z' }]);
+    expect((await nameCell('Test Patient 001')).querySelector('.badge-new')).toBeNull();
+  });
+
+  it('HMS-50 REQ-2: the name stays the only link and the tag is outside it', async () => {
+    renderAt(NOON_16_DEC, [{ registeredAt: '2026-12-10T06:30:00Z' }]);
+    const cell = await nameCell('Test Patient 001');
+    const link = within(cell).getByRole('link');
+    expect(link.getAttribute('href')).toBe('/patients/1');
+    expect(link.textContent).toBe('Test Patient 001');
+    expect(link.querySelector('.badge-new')).toBeNull();
+  });
+
+  it('HMS-50 REQ-6: an Inactive patient registered in the window is tagged too', async () => {
+    renderAt(NOON_16_DEC, [{ registeredAt: '2026-12-10T06:30:00Z', status: 'INACTIVE' }]);
+    const row = (await nameCell('Test Patient 001')).closest('tr')!;
+    expect(row.querySelector('.badge-new')).not.toBeNull();
+    expect(row.querySelector('.badge-inactive')).not.toBeNull();
+  });
+
+  it('HMS-50 REQ-7, REQ-8: the tag is a badge-new pill whose accessible text is "New patient"', async () => {
+    renderAt(NOON_16_DEC, [{ registeredAt: '2026-12-10T06:30:00Z' }]);
+    const tag = (await nameCell('Test Patient 001')).querySelector('.badge-new')!;
+    expect(tag.classList.contains('badge')).toBe(true);
+    expect(tag.classList.contains('badge-active')).toBe(false);
+    expect(within(tag as HTMLElement).getByText('New patient').classList.contains('sr-only')).toBe(true);
+    expect(within(tag as HTMLElement).getByText('New').getAttribute('aria-hidden')).toBe('true');
   });
 });
