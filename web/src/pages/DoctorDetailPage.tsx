@@ -5,6 +5,7 @@ import { AppointmentTable } from '../components/AppointmentTable';
 import { ErrorBanner } from '../components/ErrorBanner';
 import { SkeletonDetail } from '../components/Loading';
 import { StatusBadge } from '../components/StatusBadge';
+import { WeekCalendar } from '../components/WeekCalendar';
 import { useAsync } from '../hooks/useAsync';
 import { useSettings } from '../hooks/useSettings';
 import { rupees, todayIn, weekdayName } from '../lib/format';
@@ -136,6 +137,13 @@ export function DoctorDetailPage() {
                 </table>
               </div>
             </div>
+          </div>
+        )}
+
+        {/* HMS-47: the week as a grid; Inactive doctors get none (REQ-12). */}
+        {d.status === 'ACTIVE' && (
+          <div className="card-section">
+            <WeekCalendar doctorId={d.id} date={date} today={todayIn(timeZone)} onDateChange={setDate} />
           </div>
         )}
 
