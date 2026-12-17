@@ -1,7 +1,7 @@
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { describe, expect, it, vi } from 'vitest';
-import type { DoctorDetail, Slot } from '../api/types';
+import type { AppointmentSummary, DoctorDetail, Slot } from '../api/types';
 import { weekDays, weekStart } from '../lib/week';
 import { DoctorDetailPage, noShowsQuery, validDay } from '../pages/DoctorDetailPage';
 
@@ -173,14 +173,14 @@ describe('DoctorDetailPage Next 7 days (HMS-9)', () => {
 });
 
 // HMS-47 Week calendar. The server marks each slot FREE, BOOKED or PAST; these tests stub the slots endpoint per day.
-function slot(day: string, label: string, state: Slot['state'], patient?: string): Slot {
+function slot(day: string, label: string, state: Slot['state'], patient?: string, id = 9, status: AppointmentSummary['status'] = 'SCHEDULED'): Slot {
   const start = new Date(`${day}T${label}:00+05:30`).toISOString();
   const base: Slot = { start, end: start, label, state };
   if (!patient) return base;
   return {
     ...base,
     appointment: {
-      id: 9, code: 'A-000009', startsAt: start, endsAt: start, status: 'SCHEDULED',
+      id, code: `A-${String(id).padStart(6, '0')}`, startsAt: start, endsAt: start, status,
       doctor: { id: 1, code: 'D-0001', fullName: 'Test Doctor 001', specialization: 'Test Specialization 001' },
       patient: { id: 3, code: 'P-000003', fullName: patient },
     },
@@ -272,7 +272,9 @@ describe('DoctorDetailPage Week calendar (HMS-47)', () => {
     await at(TUESDAY, async () => {
       const free = slot('2026-12-16', '10:30', 'FREE');
       renderWeek(DOCTOR, {
-        '2026-12-16': [slot('2026-12-16', '09:30', 'PAST'), slot('2026-12-16', '10:00', 'BOOKED', 'Test Patient 001'), free],
+        // The clock is Tuesday 2026-12-15 10:30 local, so Monday 09:30 has passed and Wednesday's slots are in the future.
+        '2026-12-14': [slot('2026-12-14', '09:30', 'PAST')],
+        '2026-12-16': [slot('2026-12-16', '10:00', 'BOOKED', 'Test Patient 001'), free],
       });
       const section = await weekSection();
       expect(within(section).getByRole('link', { name: 'Booked: Test Patient 001' }).getAttribute('href')).toBe('/appointments/9');
@@ -327,6 +329,84 @@ describe('DoctorDetailPage Week calendar (HMS-47)', () => {
     const order = screen.getAllByRole('heading', { level: 2 }).map((h) => h.textContent);
     expect(order.indexOf('Next 7 days')).toBeLessThan(order.indexOf('Week calendar'));
     expect(order.indexOf('Week calendar')).toBeLessThan(order.indexOf('Upcoming appointments'));
+  });
+
+  it('HMS-47 REQ-8 (S-4 AC4): a past week shows no Free cell, only Past cells', async () => {
+    await at(TUESDAY, async () => {
+      renderWeek(DOCTOR, {
+        '2026-12-08': [slot('2026-12-08', '09:00', 'PAST'), slot('2026-12-08', '09:30', 'PAST')],
+        '2026-12-10': [slot('2026-12-10', '09:00', 'PAST')],
+      }, '/doctors/1?date=2026-12-08');
+      const section = await weekSection();
+      expect(headers(section)[0]).toBe('Monday 2026-12-07');
+      expect(within(section).getAllByText('Past')).toHaveLength(3);
+      expect(within(section).queryByRole('link', { name: 'Free' })).toBeNull();
+    });
+  });
+
+  it('HMS-47 REQ-10 (S-5 AC2): each Booked cell opens its own appointment, not another one in the same row', async () => {
+    await at(TUESDAY, async () => {
+      renderWeek(DOCTOR, {
+        '2026-12-16': [slot('2026-12-16', '10:00', 'BOOKED', 'Test Patient 001', 11)],
+        '2026-12-17': [slot('2026-12-17', '10:00', 'BOOKED', 'Test Patient 002', 12)],
+      });
+      const section = await weekSection();
+      expect(within(section).getByRole('link', { name: 'Booked: Test Patient 001' }).getAttribute('href')).toBe('/appointments/11');
+      expect(within(section).getByRole('link', { name: 'Booked: Test Patient 002' }).getAttribute('href')).toBe('/appointments/12');
+    });
+  });
+
+  it('HMS-47 REQ-4 (S-8 AC1): a passed slot that holds a Completed appointment still shows Booked with the name, not Past', async () => {
+    await at(TUESDAY, async () => {
+      renderWeek(DOCTOR, {
+        '2026-12-14': [slot('2026-12-14', '09:00', 'BOOKED', 'Test Patient 003', 13, 'COMPLETED')],
+      });
+      const section = await weekSection();
+      expect(within(section).getByRole('link', { name: 'Booked: Test Patient 003' }).getAttribute('href')).toBe('/appointments/13');
+      expect(within(section).queryByText('Past')).toBeNull();
+    });
+  });
+
+  const UPCOMING: AppointmentSummary = {
+    id: 5, code: 'A-000005', startsAt: '2026-12-16T05:00:00.000Z', endsAt: '2026-12-16T05:30:00.000Z', status: 'SCHEDULED',
+    doctor: { id: 1, code: 'D-0001', fullName: 'Test Doctor 001', specialization: 'Test Specialization 001' },
+    patient: { id: 3, code: 'P-000003', fullName: 'Test Patient 001' },
+  };
+
+  it('HMS-47 REQ-13 (S-6 AC2): an Active doctor with an upcoming appointment keeps every other section', async () => {
+    renderWeek({ ...DOCTOR, upcoming: [UPCOMING], nextSevenDays: [] }, {});
+    await weekSection();
+    for (const name of ['Weekly availability', 'Next 7 days', 'Upcoming appointments', 'Day schedule']) {
+      expect(screen.getByRole('heading', { name })).toBeTruthy();
+    }
+    expect(screen.getByRole('link', { name: 'A-000005' }).getAttribute('href')).toBe('/appointments/5');
+  });
+
+  it('HMS-47 REQ-13 (S-6 AC4): an Inactive doctor keeps the other sections and the Inactive warning', async () => {
+    renderWeek({ ...DOCTOR, status: 'INACTIVE', upcoming: [UPCOMING] }, {});
+    await screen.findByText('No-shows (last 30 days)');
+    for (const name of ['Weekly availability', 'Upcoming appointments', 'Day schedule']) {
+      expect(screen.getByRole('heading', { name })).toBeTruthy();
+    }
+    expect(screen.getByText('This doctor is Inactive. Reschedule or cancel these appointments.')).toBeTruthy();
+    expect(screen.getByRole('link', { name: 'A-000005' })).toBeTruthy();
+  });
+
+  it('HMS-47 REQ-1 error: a failed slots request shows an error in the Week calendar instead of a grid', async () => {
+    vi.stubGlobal('fetch', vi.fn(async (url: string) => (url.includes('/slots')
+      ? new Response(JSON.stringify({ error: { code: 'INTERNAL', message: 'Test slots failure' } }), { status: 500 })
+      : new Response(JSON.stringify(DOCTOR), { status: 200 }))));
+    render(
+      <MemoryRouter initialEntries={['/doctors/1']} future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
+        <Routes>
+          <Route path="/doctors/:id" element={<DoctorDetailPage />} />
+        </Routes>
+      </MemoryRouter>,
+    );
+    const heading = await screen.findByRole('heading', { name: 'Week calendar' });
+    const section = heading.closest('.card-section') as HTMLElement;
+    expect(await within(section).findByText('Test slots failure')).toBeTruthy();
+    expect(within(section).queryByRole('link', { name: /^Monday / })).toBeNull();
   });
 
   it('HMS-47 REQ-1 helpers: weeks run Monday to Sunday on calendar dates and a non-date is rejected', () => {
